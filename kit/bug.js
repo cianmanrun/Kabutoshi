@@ -12,7 +12,7 @@ const SIGN_X = 5, SIGN_Y = 1;
 export function buildBug() {
   const solids = { v: [], i: [] }, gauze = { v: [], i: [] };
   const { body, elyL, elyR, wingL, wingR, antL, antR, leg } = PART;
-  const ink = COL.black, ivory = COL.eye, tau = 2 * Math.PI;
+  const ink = COL.black, tau = 2 * Math.PI;
   function point(dst, p, n, joint, color) {
     const index = dst.v.length / 9;
     dst.v.push(...p, ...n, joint, color, 1);
@@ -76,33 +76,76 @@ export function buildBug() {
       solids.i.push(center,mid[i],mid[i+1],mid[i],edge[i],edge[i+1],mid[i],edge[i+1],mid[i+1],back,base[i+1],base[i]);
     }
   }
-  oval(body,ink,0,3.2,5.35,10.8,4.6,2.35,26,6);
-  oval(body,ivory,0,5.95,7.06,8.7,1.72,1.08,24);
-  oval(body,ink,0,9.5,7.35,9.38,5.44,2.45,32,8,-.35);
-  for (const s of [-1,1]) {
-    oval(body,ivory,s*3.98,9.25-s*.1,9.65,.76,1.48,.52,12,4,-.1);
-    stroke(body,ivory,[[s*1.68,4.9,9,.84],[s*1.46,3.35,8.8,.06]]);
-    // Antenna tips have a hand-inked oval instead of a square cap.
-    const ant=s<0?antL:antR;
-    stroke(ant,ink,[[0,0,1,.53],[s*.88,2,1.2,.43],[s*2.15,4.2,1.35,.42],[s*3.97,6.85,1.4,.36]]);
-    oval(ant,ink,s*4,6.85,1.4,1.08,1.47,1.14,10,4,s*.4);
-    for (const [a,b] of [[0,1],[1,2]]) {
-      const x=s*(5+a*2.7);
-      stroke(body,ivory,[[x,3.08,8.16,.18],[x+s,2.29,8.22,.19],[s*(5+b*2.65),3.1,8.16,.14]]);
-    }
+  // Ink silhouette measured in the 690-unit drawing space of the brand mark.
+  // Each horizontal section describes the two edges of a solid cross section.
+  function sculpt(rows, color, height, depth, project, joint=body) {
+    const sides=16, last=rows.length-1;
+    contour(solids,joint,color,sides,last,(t,a)=>{
+      const row = rows[Math.round(t*last)];
+      const [y,left,right] = row;
+      const u = Math.cos(a), v = -Math.sin(a);
+      const [x0, y0] = project((left+right)*.5+u*(right-left)*.5, y);
+      const z = height + v * depth * Math.min(1,(right-left)/45);
+      return [[x0,y0,z],[u*.38, (.5-t)*.52,v]];
+    });
   }
-  // Forked crayon horn. Use a shared local coordinate system for the two tips.
-  stroke(body,9,[[0,12.08,10.05,2.4],[.21,14.6,10.45,2.18],[.34,17.55,10.96,2.24]]);
-  for (const s of [-1,1]) {
-    stroke(body,9,[[.28,15.92,10.77,2.3],[s*2.38,17.68,11.24,2.22],[s*4.73,20.46+s*.35,11.86,2.19]]);
-    oval(body,9,s*4.73,20.46+s*.35,11.87,2.29,2.07,1.2,13,4,s*.14);
+  // The front of the face flattens and widens just above the jaw.
+  const map=(x,y)=>[(x-342)*.064, 8.95+(447-y)*.062];
+  const panel=(rows,c,z,d)=>sculpt(rows,c,z,d,map);
+  oval(body,ink,0,1.8,5.4,11.28,5.8,2.65,34,8);
+  panel([[565,342,342],[563,310,375],[558,289,396],[546,257,428],
+    [530,224,463],[514,214,471],[500,328,359]],10,8.48,.45);
+  // The small white chevrons are part of the jacket, not the mouth.
+  for(const s of [-1,1]) {
+    const path=[[4.05,2.94],[4.98,1.72],[6.97,-.03],[8.15,-1.45]];
+    stroke(body,10,path.map(([x,y])=>[s*x,y,9.22,.245]));
+    const cuff=[[6.45,.48],[5.55,-.95],[3.14,-.25],[1.98,-1.55]];
+    stroke(body,10,cuff.map(([x,y])=>[s*x,y,9.36,.56]));
+    for (const [x,y] of cuff) oval(body,10,s*x,y,9.36,.56,.56,.12,10,4);
   }
+  panel([[544,345,345],[543,298,393],[541,275,411],[536,251,435],
+    [529,230,456],[519,205,481],[514,197,488],[501,188,494],
+    [481,177,503],[466,169,510],[460,170,512],[452,173,512],
+    [440,177,506],[418,186,493],[399,196,481],[391,204,474],
+    [384,216,465],[375,235,446],[366,259,422],[359,284,400],
+    [354,307,381],[352,341,341]],11,9.4,.84);
+  for(const s of [-1,1]){
+    const eyeX=s<0 ? 273.5 : 449;
+    panel([[462,eyeX,eyeX],[460,eyeX-4,eyeX+4],[456,eyeX-5.8,eyeX+5.8],
+      [441,eyeX-5.8,eyeX+5.8],[436,eyeX-4.4,eyeX+4.4],[434,eyeX-2.3,eyeX+2.3],
+      [433.6,eyeX,eyeX]],8,10.44,.15);
+    const tip=s<0 ? 317 : 373;
+    panel([[556,tip,tip],[554,tip-3,tip+3],[542,tip-11,tip+11],[537,tip-10,tip+10],
+      [536,tip,tip]],11,9.74,.32);
+    // Two bends in each feeler, with a tapered, teardrop-shaped tip.
+    const ant=s<0 ? antL : antR;
+    const nodes=[[0,0,.36],[3.39,3.16,.36],[3.15,4.33,.31],[3.97,6.03,.26],[4,6.9,.29]];
+    stroke(ant,11,nodes.map(([x,y,w])=>[s*x,y,1.68,w]));
+    const bulb=[[0,6.54],[.15,6.85],[.46,7.28],[.75,7.95],[.94,8.69],[.87,9.14],[.65,9.55],[.24,9.79],[0,9.83]];
+    contour(solids,ant,11,14,bulb.length-1,(t,a)=>{
+      const [r,y]=bulb[Math.round(t*(bulb.length-1))];
+      return [[s*(4+.28*(y-6.54))+r*Math.cos(a),y,1.68-r*Math.sin(a)],[Math.cos(a),t-.55,-Math.sin(a)]];
+    });
+  }
+  // Follow the unequal two lobes, the deep rounded notch and the slant of
+  // the stem. They share edges at y=189, preserving a clean UV join.
+  panel([[383,364,364],[382,335,387],[379,313,400],[375,301,407],
+    [367,286,410],[357,295,411],[339,309,413],[305,326,422],
+    [276,337,437],[256,341,454],[237,338,480],[221,331,511],
+    [211,321,538],[201,308,552],[193,295,557],[189,290,558]],9,10.88,.49);
+  panel([[189,290,426],[185,287,406],[178,287,392],[169,290,383],
+    [158,293,377],[148,298,374],[142,307,372],[135,329,369],
+    [129,352,365],[128,361,361]],9,10.88,.49);
+  panel([[189,426,558],[185,446,559],[178,459,562],[169,470,564],
+    [158,479,567],[144,487,568],[136,491,563],[128,495,551],
+    [120,499,536],[113,506,521],[111,513,513]],9,10.88,.49);
   // Curved, tapered brush dabs on each of the original eighteen leg bones.
   for(let i=0;i<18;i++){
-    const section=i%3, width=[1.16,.9,1.04][section];
+    const section=i%3, width=(i%9<3?.76:1)*[1.08,.8,.88][section];
     contour(solids,leg+i,ink,7,5,(t,a)=>{
       const x=[-.1,-.025,.29,.77,1.02,1.1][Math.round(t*5)];
-      const k=[.01,.93,1.06,.85,.67,.01][Math.round(t*5)]*width;
+      const taper=section===2 ? [.01,.66,.94,1.02,.73,.01] : [.01,.92,1,.79,.63,.01];
+      const k=taper[Math.round(t*5)]*width;
       const curve=(i%2?-1:1)*.34*Math.sin(t*Math.PI);
       return [[x,k*Math.cos(a)+curve,k*Math.sin(a)],[0,Math.cos(a),Math.sin(a)]];
     });

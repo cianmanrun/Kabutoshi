@@ -65,7 +65,7 @@ const vs = (body, varyings, extra) => `${HEAD}${varyings.replace(/@/g, 'out')}\n
 void main() { vec3 w, n; place(w, n); vW = w; vN = n; vSS = sh(uSunM, w + n * uOff.x); vSK = sh(uSkyM, w + n * uOff.y); ${extra} gl_Position = uVP * vec4(w, 1.); }`.replace('out vec3 vW', 'uniform vec2 uOff; out vec3 vW');
 const depthVs = (body) => `${HEAD}${body}\nvoid main() { vec3 w, n; place(w, n); gl_Position = uVP * vec4(w, 1.); }`, depthFs = `${HEAD}void main() {}`, momentFs = `${HEAD}out vec4 o; void main() { float z = gl_FragCoord.z; vec2 d = vec2(dFdx(z), dFdy(z)); o = vec4(z, z * z + .25 * dot(d, d), 0., 0.); }`;
 
-const FS_BUG = `${HEAD}in vec3 vW, vN, vP, vLN; in vec4 vSS, vSK; in float vAO; flat in vec4 vI; flat in vec3 vK; out vec4 o; uniform sampler2D uShell; uniform float uWing, uEngine;\n${FRAG_LIGHT}
+const FS_BUG = `${HEAD}in vec3 vW, vN, vP, vLN; in vec4 vSS, vSK; in float vAO; flat in vec4 vI; flat in vec3 vK; out vec4 o; uniform sampler2D uShell, uPencil; uniform float uWing, uEngine;\n${FRAG_LIGHT}
 // Paper tooth and pigment sit in model coordinates, never in a time-varying
 // noise layer. Average fine strokes at distance so small beetles don't flicker.
 float chalk(vec2 p, float footprint) {
@@ -107,7 +107,7 @@ void main() {
     int id=int(vI.x+.5);
     ivec2 origin=ivec2(id%32,id/32)*ivec2(21,20);
     bool house=texelFetch(uShell,origin,0).r>.02;
-    vec2 p=pencil+vec2(0.,9.36);
+    vec2 p=(pencil+vec2(0.,10.35))*1.085;
     float rim=length(p*vec2(.947,1.));
     float fill=1.-smoothstep(9.37-aa,9.37+aa,rim);
     if (house) {
@@ -122,9 +122,16 @@ void main() {
     }
     col=mix(col,paper,.85*band(rim-10.34,.15,aa)*band(p.y+1.,3.,aa));
   } else if (c==9) {
-    float slip=h21(floor(vP.xy*vec2(2.,4.)))-.5;
-    col=crayons((pencil.x-.78*pencil.y+grain*2.38+slip*.58)*.135);
-    col=mix(col,ink,.21*(1.-smoothstep(0.,.46,vLN.z)));
+    // The horn is a sculpted surface. Map the actual pencil pigment back
+    // into its original drawing coordinates rather than repeating stripes.
+    vec2 mark = vec2(342.+vP.x/.064,447.-(vP.y-8.95)/.062);
+    vec3 wax = textureLod(uPencil,mark/690.,clamp(log2(aa*41.),0.,3.15)).rgb;
+    float energy = max(wax.r,max(wax.g,wax.b));
+    vec3 base = crayons((mark.x+mark.y*1.23)*.0108);
+    if(textureSize(uPencil,0).x<=1 || energy<.19) wax=base;
+    float distant=smoothstep(.13,.53,aa);
+    vec3 tint=mix(wax,base,.33*distant);
+    col=clamp((tint-.56)*mix(1.1,1.58,distant)+.54-.065*distant,0.,1.);
   } else if (c==7) {
     vec2 p=pencil+vec2(8.,16.);
     float k=floor(p.y*.5)*8.+floor(p.x*.5);
@@ -139,10 +146,13 @@ void main() {
     float stroke=max(border,ribs);
     col=mix(vec3(.79,.91,.96),ink,stroke);
     alpha=uWing>0.?uWing*mix(.38,.85,stroke):1.;
-  } else if(c==8 || c==1) col=paper;
+  } else if(c==8) col=vec3(1.,.962,.82);
+  else if(c==10 || c==1) col=vec3(1.);
+  else if(c==11) col=vec3(.019,.015,.011);
   vec3 shaded=lit(col,normalize(vN),vW,vSS,vSK,vAO);
   vec3 pigment=mix(col,shaded,.2);
-  pigment+=grain*(c==9?1.:.66);
+  if(c>=8) pigment=col;
+  else pigment+=grain*(c==0?.14:.35);
   o=vec4(done(clamp(pigment,0.,1.),vI.y)*alpha,alpha);
 }`;
 const FS_FIELD = `${HEAD}in vec3 vW, vN; in vec4 vSS, vSK; flat in ivec2 vCell; flat in vec4 vF; out vec4 o; uniform sampler2D uF; uniform vec2 uOrg; uniform float uSeam, uRough;\n${FRAG_LIGHT}
@@ -222,12 +232,27 @@ export function createStage(canvas, { film = false, shadow = film ? 4096 : 2048,
   const G = {}; const buf = (data, kind = gl.ARRAY_BUFFER, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, use); return b; };
   function vao(verts, stride, attrs, idx, inst, floats) { const v = gl.createVertexArray(); gl.bindVertexArray(v); buf(verts); attrs.forEach(([loc, size, off]) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, off * 4); }); if (inst) { gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (let i = 0; i < floats / 4; i++) { gl.enableVertexAttribArray(3 + i); gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, floats * 4, i * 16); gl.vertexAttribDivisor(3 + i, 1); } } buf(idx, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); return v; }
   const cubeV = [], cubeI = []; [[[0, 0, 1], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[0, -1, 0], [0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[1, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], [[-1, 0, 0], [0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]], [[0, 1, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [1, 1, 1]], [[0, 0, -1], [0, 1, 0], [1, 1, 0], [1, 0, 0], [0, 0, 0]]].forEach(([n, ...P], k) => { P.forEach((p) => cubeV.push(...p, ...n)); cubeI.push(...[0, 1, 2, 0, 2, 3].map((q) => q + k * 4)); });
+  // One shared texture per WebGL context. The existing logo is already in
+  // the page cache, and the procedural palette is a fallback if it fails.
+  const drawing = new Image();
+  drawing.src = new URL('../img/kabutoshi.webp',import.meta.url).href;
+  const decoded = drawing.decode().then(()=>drawing,()=>null);
+  let pencilT;
+  function uploadPencil(image) {
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D,pencilT);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.activeTexture(gl.TEXTURE0);
+  }
   const housePattern = houseShell(), bug = buildBug(), S = { bugs: new Float32Array(0), nBugs: 0, cubes: new Float32Array(0), nCubes: 0, fields: [] };
   let W = 0, H = 0, fine = 1, lamps = null, bugI, cubeB, shellT, labelT, whiteT, sunT, skyT, sunF, skyF, sCmp, sNear, acc, sub, overT, bugCap = 0, cubeCap = 0;
   const tex = (w, h, inner, fmt, type, data, filt = gl.NEAREST) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inner, w, h, 0, fmt, type, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filt], [gl.TEXTURE_MAG_FILTER, filt], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
   function init() {
     bugI = gl.createBuffer(); cubeB = gl.createBuffer();
     const A = [[0, 3, 0], [1, 3, 3], [2, 3, 6]]; G.bug = vao(bug.v, 9, A, bug.i, bugI, BUG); G.wing = vao(bug.wing.v, 9, A, bug.wing.i, bugI, BUG); G.cube = vao(new Float32Array(cubeV), 6, [[0, 3, 0], [1, 3, 3]], new Uint16Array(cubeI), cubeB, CUBE); G.block = vao(new Float32Array(cubeV), 6, [[0, 3, 0], [1, 3, 3]], new Uint16Array(cubeI.slice(0, 30)), null, 0);
+    pencilT = tex(1,1,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,null,gl.LINEAR);
     shellT = tex(SHELL_W * 32, SHELL_H * 32, gl.R8, gl.RED, gl.UNSIGNED_BYTE, null); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); api.shell(0, houseShell());
     whiteT = tex(1, 1, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4), gl.LINEAR); labelT = whiteT; if (labels) api.labels(labels);
     const dep = () => { if (!film) { const n = Math.log2(shadow) + 1 | 0, t = gl.createTexture(), f = gl.createFramebuffer(), d = gl.createRenderbuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, n, gl.RG32F, shadow, shadow); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
@@ -260,7 +285,7 @@ export function createStage(canvas, { film = false, shadow = film ? 4096 : 2048,
     const D = pass === 'depth', use = (n) => { const q = progs[n + (D ? 'D' : '')]; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, vp); if (!D && q.u.uExact) common(q.u, st); return q; };
     for (const f of S.fields) { if (f.hide || !f.tex) continue; const q = use('field'); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, f.tex); gl.uniform1i(q.u.uF, 0); const [x, y, w, h] = f.rect || [0, 0, f.w, f.h]; if (w <= 0 || h <= 0) continue; gl.uniform4i(q.u.uRect, x, y, w, h); gl.uniform2f(q.u.uOrg, f.x, f.y); gl.uniform1f(q.u.uBot, f.bottom ?? -4); if (!D) { gl.uniform1f(q.u.uSeam, f.seam ?? .1); gl.uniform1f(q.u.uRough, f.rough ?? 1); fade(q.u, f.fade); } gl.bindVertexArray(G.block); gl.drawElementsInstanced(gl.TRIANGLES, 30, gl.UNSIGNED_SHORT, 0, w * h); }
     if (S.nCubes) { const q = use('cube'); if (!D) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, labelT); gl.uniform1i(q.u.uLabel, 0); gl.uniform1f(q.u.uSeam, .1); } gl.bindVertexArray(G.cube); gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, S.nCubes); }
-    if (S.nBugs) { const q = use('bug'); gl.uniform1f(q.u.uTime, st.time); gl.uniform1f(q.u.uWingShift, st.wing || 0); if (!D) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shellT); gl.uniform1i(q.u.uShell, 0); gl.uniform1f(q.u.uWing, 0); gl.uniform1f(q.u.uEngine, st.engine ?? -1); } gl.bindVertexArray(G.bug); gl.drawElementsInstanced(gl.TRIANGLES, bug.i.length, gl.UNSIGNED_INT, 0, S.nBugs);
+    if (S.nBugs) { const q = use('bug'); gl.uniform1f(q.u.uTime, st.time); gl.uniform1f(q.u.uWingShift, st.wing || 0); if (!D) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shellT); gl.uniform1i(q.u.uShell, 0); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D,pencilT); gl.uniform1i(q.u.uPencil,7); gl.activeTexture(gl.TEXTURE0); gl.uniform1f(q.u.uWing, 0); gl.uniform1f(q.u.uEngine, st.engine ?? -1); } gl.bindVertexArray(G.bug); gl.drawElementsInstanced(gl.TRIANGLES, bug.i.length, gl.UNSIGNED_INT, 0, S.nBugs);
       const wings = () => { gl.disable(gl.CULL_FACE); gl.bindVertexArray(G.wing); gl.drawElementsInstanced(gl.TRIANGLES, bug.wing.i.length, gl.UNSIGNED_INT, 0, S.nBugs); gl.enable(gl.CULL_FACE); };
       if (film) { if (st.wingOn) wings(); } else if (!D) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (let k = 0; k < 3; k++) { gl.uniform1f(q.u.uWingShift, (st.wing || 0) + k * .11); gl.uniform1f(q.u.uWing, [.8, .55, .35][k]); wings(); } gl.depthMask(true); gl.disable(gl.BLEND); } }
   }
@@ -281,7 +306,7 @@ export function createStage(canvas, { film = false, shadow = film ? 4096 : 2048,
     look(jx, jy); gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, target ? W : canvas.width, target ? H : canvas.height); const b = film ? bg.map((c) => (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)) : bg; gl.clearColor(...(alpha ? [0, 0, 0, 0] : [...b, 1])); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); things('main', VP, st); for (let i = 0; i < 5; i++) gl.bindSampler(i, null);
   }
   const api = {
-    gl, cam, light, state: S, bugMesh: bug, ready: () => ok || (linked() && finish()), wait: async () => { while (!linked()) await new Promise((r) => setTimeout(r, 12)); finish(); }, finish,
+    gl, cam, light, state: S, bugMesh: bug, ready: () => ok || (linked() && finish()), wait: async () => { while (!linked()) await new Promise((r) => setTimeout(r, 12)); finish(); const image=await decoded; if(image) uploadPencil(image); }, finish,
     resize(w, h) { w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); if (w === W && h === H) return false; W = w; H = h; points(); size(); return true; },
     /** live: the share of the points on a side that is really drawn, 1 = all. Below 1 the pictures of the shadows are smaller too. Sizes and places go on counting in whole ones. Without a number: what it is now. */
     fine(k) { if (k && k !== fine && !film) { if ((k < 1) !== (fine < 1)) { shadow *= k < 1 ? .5 : 2; lamps?.(); } fine = k; if (W) points(); } return fine; }, get w() { return W; }, get h() { return H; },
