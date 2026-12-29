@@ -1,0 +1,37 @@
+"""Stage the read-only frontend only, preserving both original trees in Git."""
+import json
+from pathlib import Path
+import shutil
+import sys
+
+base = Path(__file__).resolve().parents[1]
+out = Path(sys.argv[1]).resolve()
+out.mkdir(parents=True, exist_ok=False)
+files = json.loads((base / 'source-sha256.json').read_bytes())
+policy = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+          "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; "
+          "form-action 'none'; object-src 'none'; base-uri 'none'")
+for rel in [*files, 'local.js']:
+    path = (base / rel).resolve()
+    assert path.is_file() and path.is_relative_to(base)
+    assert path.relative_to(base).parts[0] not in {'site', '.git', '.github'}
+    dest = out / path.relative_to(base)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if path.suffix == '.html':
+        page = path.read_text(encoding='utf-8')
+        assert 'local.js' in page
+        meta = f'<meta http-equiv="Content-Security-Policy" content="{policy}"><meta name="referrer" content="no-referrer">'
+        dest.write_text(page.replace('<head>', '<head>\n'+meta, 1), encoding='utf-8')
+    elif rel == 'local.js':
+        js = path.read_text(encoding='utf-8')
+        # The archive's Python server used extensionless endpoints. Pages serves files.
+        js = js.replace("if(root.pathname === '/') return path", "")
+        js = js.replace("if(root.pathname!=='/') for", "for")
+        js = js.replace("if (file.startsWith('/api/'))", "if (file.startsWith('/i/') && !file.includes('.')) file+='.jpg'\n  if (file.startsWith('/api/'))")
+        dest.write_text(js, encoding='utf-8')
+    else:
+        shutil.copyfile(path, dest)
+        if rel.startswith('i/') and not path.suffix:
+            assert path.with_suffix('.mime').read_text().strip() == 'image/jpeg'
+            shutil.copyfile(path, dest.with_suffix('.jpg'))
+print(f'Published {len(files)+1} frontend files')
