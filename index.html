@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="local.js"></script><title>Bitswarm</title>
+<link rel="canonical" href="https://bitswarm.fun/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bitswarm">
+<meta property="og:url" content="https://bitswarm.fun/">
+<meta property="og:title" content="Bitswarm">
+<meta property="og:description" content="Launch a coin on pump.fun with a swarm that mines Bitcoin in the browsers of everyone who helps.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bitswarm">
+<meta name="twitter:description" content="Launch a coin on pump.fun with a swarm that mines Bitcoin in the browsers of everyone who helps.">
+<meta property="og:image" content="https://bitswarm.fun/img/og.jpg?v=3e3v">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Voxel beetles digging a white field of blocks">
+<meta name="twitter:image" content="https://bitswarm.fun/img/og.jpg?v=3e3v">
+<meta name="description" content="Launch a coin on pump.fun with a swarm that mines Bitcoin. Anyone can release a beetle, and it hashes real block headers for the address of the swarm.">
+<meta name="theme-color" content="#ffffff"><link rel="icon" href="img/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/MozillaHeadline-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/HostGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/home.css">
+<link rel="modulepreload" href="js/home.js"><link rel="modulepreload" href="kit/world.js"><link rel="modulepreload" href="kit/stage.js"><link rel="modulepreload" href="kit/bug.js"><link rel="modulepreload" href="kit/flock.js"><link rel="modulepreload" href="kit/move.js"><link rel="preload" href="data/field.bin" as="fetch" crossorigin>
+</head>
+<body>
+<a class="skip" href="#swarms">Skip to the swarms</a>
+<header class="nav"><a class="brand" href="/" aria-label="Bitswarm"><img src="img/mark.svg" alt="" width="34" height="34">Bitswarm</a><button class="addr" type="button" data-ca="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump" title="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump"><b>CA</b><span class="mono">HUx3eA…G4pjpump</span><i aria-live="polite">Copy</i></button><nav><a class="far" href="#swarms">Swarms</a><a class="far" href="#odds">Odds</a><a href="/docs">Protocol</a></nav><a class="block small" href="/launch">Launch</a></header>
+<main>
+<div class="stage" id="stage">
+  <div class="scene" aria-hidden="true"><canvas id="gl"></canvas><canvas id="ink"></canvas></div>
+  <div class="over">
+    <section class="hero" id="hero" data-scene="hero">
+      <h1 data-rock>Launch a coin with a swarm that mines Bitcoin.</h1>
+      <p class="lead" data-rock>You launch on pump.fun from your own wallet and add a Bitcoin address. The coin then has a page where anyone can release beetles, and every beetle hashes real block headers for that address.</p>
+      <div class="acts" data-rock><a class="block" href="/launch">Launch a swarm</a><button class="block white" id="release" type="button">Release the beetles</button><p class="at"><button class="addr" type="button" data-ca="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump" title="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump"><b>CA</b><span class="mono">HUx3eA…G4pjpump</span><i aria-live="polite">Copy</i></button></p></div>
+      <p class="facts num" id="facts"><span></span></p>
+    </section>
+    <section class="step" data-scene="header" id="how"><div>
+      <h2>The puzzle is eighty bytes long.</h2>
+      <p>A Bitcoin block is sealed by its header: a version, the hash of the block before it, the merkle root of its payments, the time, the target, and four bytes called the nonce. <span class="nb">SHA-256</span> reads all of it as twenty words, so twenty beetles carry them in.</p>
+      <p class="small" id="which">These are the eighty bytes of block 982,071 as they stand on the chain.</p>
+    </div></section>
+    <section class="step" data-scene="rounds"><div>
+      <h2>64 rounds, and then all of them again.</h2>
+      <p>Under the shell sit 64 cells, one for each round of <span class="nb">SHA-256</span>. The header goes through all of them, the result goes through all of them again, and 256 bits come out that nobody can know beforehand.</p>
+      <p class="small">In your browser this is a WebGPU shader of 1,698 steps per hash. The page writes it when you press release. Without a graphics card the same steps run as WebAssembly, four numbers at a time.</p>
+    </div></section>
+    <section class="step" data-scene="field"><div>
+      <h2>One header has 4,294,967,296 numbers to try.</h2>
+      <p>That is every number four bytes can be. We lay them out as a field of 256 by 256 blocks with 65,536 numbers in each, and the way a beetle walks on your screen is the order in which your machine tries them. A block turns orange when its best hash starts with 22 zeros or more.</p>
+      <p class="small" id="fieldof">This is the field of block 982,071 after all of it was dug. The black tower is the number that won.</p>
+      <button class="block white" id="again" type="button">Dig it again on this machine</button><p class="said num" id="said" role="status"></p>
+    </div></section>
+    <section class="step" data-scene="bits" data-hash="share"><div>
+      <h2>A share is proof that somebody dug.</h2>
+      <p>When a hash starts with enough zeros, your browser sends the eighty bytes to the server. The server builds the block again from the address of the swarm, hashes it itself, and only then writes down the work it stands for. Nothing else moves a swarm up the list.</p>
+      <p class="small num" id="shareof"></p>
+    </div></section>
+    <section class="step" data-scene="bits" data-hash="block"><div>
+      <h2 id="need">With 79 zeros the same hash is a block.</h2>
+      <p>If one of your beetles gets there, the server passes the block straight to the nodes of Bitcoin, and the <span class="nb">3.125 BTC</span> in it belong to the address of the swarm. No pool stands in between.</p>
+      <p class="small num" id="blockof"></p>
+    </div></section>
+  </div>
+</div>
+
+<section class="wide" id="swarms">
+  <header><h2>Swarms, by work</h2><p>The list is sorted by the hashes the server has checked. A coin that is a day old can stand above a coin that is a month old when more people dig for it.</p></header>
+  <div class="swarms" id="list" aria-live="polite"></div>
+</section>
+
+<section class="wide" id="odds">
+  <header><h2>The odds, with today’s numbers</h2><p>Finding a block alone is rare. Shares are not: a browser finds one about twice a minute, and the list counts them. Work out here what a swarm of your size can hope for.</p></header>
+  <div class="odds"><div>
+    <label for="people">Browsers digging at once<output id="peopleN" for="people">1,000</output></label><input type="range" id="people" min="0" max="600" value="300" step="1">
+    <label id="kindL">What they dig with</label><div class="kinds" role="group" aria-labelledby="kindL"><button type="button" data-rate="25e6" aria-pressed="false">Processor</button><button type="button" data-rate="350e6" aria-pressed="false">Laptop graphics</button><button type="button" data-rate="3e9" aria-pressed="true">Graphics card</button></div>
+  </div><div><p class="say num" id="sayOdds"></p><p class="after num" id="after"></p></div></div>
+</section>
+
+<section class="wide qa" id="questions">
+  <h2>Questions</h2>
+  <div>
+    <details open><summary>Does this really mine Bitcoin?<i></i></summary><p>Yes. Every beetle hashes a complete header on top of the newest block, and the coinbase behind it pays the address of the swarm. A hash below the target is a valid Bitcoin block. You can test the machine yourself further up: it digs through the field of a finished block and finds the number that won.</p></details>
+    <details><summary>Who gets the coins of a block?<i></i></summary><p>The Bitcoin address the swarm was launched with. It is written into the coinbase before the first hash, and changing it would change every hash after it. So nobody can redirect a block once it has been found, and that includes us.</p></details>
+    <details><summary>What does my computer do?<i></i></summary><p>Nothing until you press release. Light uses about a seventh of the graphics card’s time, Steady half of it, Full all it has. Where the browser does not reach the graphics card, the processor digs instead, and much more slowly. Stop ends it at once, and so does closing the page.</p></details>
+    <details><summary>How is a swarm launched?<i></i></summary><p>With one signature. The coin is a normal pump.fun coin that your own wallet creates, so the creator fees go to that wallet. You add a Bitcoin address, and the page of the swarm is there as soon as the coin is on the chain.</p></details>
+    <details><summary>Can a swarm fake its work?<i></i></summary><p>Not without doing it. A share only counts when its eighty bytes hash to enough zeros, build on the newest block and pay the address of that swarm. The number of zeros it is counted for is written into the coinbase beforehand, so nobody can choose it after a lucky hash.</p></details>
+    <details><summary>Will my swarm find a block?<i></i></summary><p>Most likely not, and the odds above say it with numbers. Every hash is a real ticket all the same, and the next one can always be it. What a swarm can show on every single day is the work it has proven.</p></details>
+    <details><summary>Does holding the coin give me a share of a block?<i></i></summary><p>No. The reward goes to the Bitcoin address of the swarm and to nobody else, and what its owner does with it is up to them. The coin is a coin, and its price depends on the people who trade it.</p></details>
+    <details><summary>What is kept about me?<i></i></summary><p>There is no account. Your browser makes up eight random bytes that name your beetles, and the server keeps the work it has checked under that name. They stand in every block you dig, so a block you find carries your mark.</p></details>
+  </div>
+</section>
+<section class="last"><h2>The next block is open to everyone who hashes.</h2><div class="acts"><a class="block" href="/launch">Launch a swarm</a><a class="block white" href="/docs">Read the protocol</a></div></section>
+</main>
+<footer class="foot"><a class="brand" href="/"><img src="img/mark.svg" alt="" width="34" height="34">Bitswarm</a><a href="#swarms">Swarms</a><a href="/launch">Launch</a><a href="/docs">Protocol</a><a href="/docs#privacy">Privacy</a><a href="/docs#terms">Terms</a><button class="addr full" type="button" data-ca="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump" title="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump"><b>Contract address</b><span class="mono">HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump</span><i aria-live="polite">Copy</i></button><p>Coins are launched on pump.fun with your own wallet. Bitswarm holds no keys and no money. The block data comes from public Bitcoin explorers.</p></footer>
+<script type="module" src="js/ca.js"></script>
+<script type="module" src="js/home.js"></script>
+</body>
+</html>
