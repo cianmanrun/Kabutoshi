@@ -10,7 +10,7 @@ This edition includes the five illustrated field notes, swarm directory, odds ca
 
 Pages serves recorded Bitcoin data from 29 December 2026. The example work and token records predate Kabutoshi. Launch submission, wallet connections and live share submission are disabled. The launch form previews its artwork locally. The example transaction shown in the notebook uses the Kabutoshi label.
 
-The contract and X account remain unset in `js/ca.js`. Leave them empty until official details are available. The preview never copies a placeholder address.
+The official X account is [@kabutoshisat](https://x.com/kabutoshisat). The contract remains unset in `js/ca.js` until an official mint is supplied. The preview never copies a placeholder address.
 
 ## Development
 

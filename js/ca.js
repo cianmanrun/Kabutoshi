@@ -1,5 +1,5 @@
 // Only enable official destinations when supplied.
-const launch = { mint: '', x: '' };
+const launch = { mint: '', x: 'https://x.com/kabutoshisat' };
 if (launch.mint) {
   for (const button of document.querySelectorAll('[data-contract]')) {
     const mint = launch.mint;

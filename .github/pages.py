@@ -16,7 +16,7 @@ policy = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'uns
 # Stamp the full renderer import graph together. An old mesh and a new shader
 # can use different material IDs even if both files load successfully.
 revision = os.environ.get('GITHUB_SHA', 'crayon1')[:12]
-module_path = re.compile(r"""((?:from\s+|src=|href=)["'](?:\.{1,2}/)*(?:(?:kit|js)/)?(?:home|launch|swarm|shell|world|flock|bug|stage)\.js)(?:\?v=[\w-]+)?(?=["'])""")
+module_path = re.compile(r"""((?:from\s+|src=|href=)["'](?:\.{1,2}/)*(?:(?:kit|js)/)?(?:ca|home|launch|swarm|shell|world|flock|bug|stage)\.js)(?:\?v=[\w-]+)?(?=["'])""")
 
 
 def stamp(text):
