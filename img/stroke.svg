@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 22" preserveAspectRatio="none">
+ <filter id="wax" x="-5%" y="-40%" width="110%" height="180%">
+  <feTurbulence type="fractalNoise" baseFrequency=".27 .8" numOctaves="3" result="noise"/>
+  <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+ </filter>
+ <g filter="url(#wax)" fill="none" stroke-linecap="round">
+  <path d="M6 15Q78 5 165 10T314 9" stroke="#ffb421" stroke-width="8"/>
+  <path d="M11 18Q79 9 164 13T306 11" stroke="#ff6c24" stroke-width="4"/>
+  <path d="M12 12Q114 1 186 10T310 5" stroke="#ffdb2b" stroke-width="4"/>
+ </g>
+</svg>

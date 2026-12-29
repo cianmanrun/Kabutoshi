@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
  const root = new URL('./', document.currentScript.src)
  const map = path => {
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return path
@@ -18,20 +18,27 @@
    node=document.createElement('dialog')
    node.id='local-info'
    node.style='padding:26px;max-width:min(420px,88vw);border:1px solid #222;background:white;color:#171717;text-align:left;line-height:1.45'
-   node.innerHTML='<strong>Bitswarm · Local archive</strong><p style="margin:15px 0;font-size:16px"></p><button type="button" style="background:#161616;color:white;padding:10px 20px;font:inherit;cursor:pointer">Close</button>'
+   node.innerHTML='<strong>Kabutoshi preview</strong><p style="margin:15px 0;font-size:16px"></p><button type="button" style="background:#161616;color:white;padding:10px 20px;font:inherit;cursor:pointer">Close</button>'
    node.querySelector('button').onclick=()=>node.close()
    document.body.append(node)
   }
   node.querySelector('p').textContent=msg
+  if (document.querySelector('#how') && !node.querySelector('a')) {
+   const link=document.createElement('a')
+   link.href='#how'
+   link.textContent='Follow the field notes'
+   link.onclick=()=>node.close()
+   node.append(link)
+  }
   node.showModal()
  }
  document.addEventListener('click',e=>{
   const button=e.target.closest('#release,#release2,#fromPhantom,#go,#who')
   if (!button) return
   e.preventDefault();e.stopImmediatePropagation()
-  notify(button.id.startsWith('release')?'The live share server is not part of this snapshot. This preview does not submit mining work.':'You can edit your launch and preview its artwork here. Wallet connections and transactions are unavailable in this archive.')
+  notify(button.id.startsWith('release')?'Live mining is off in this preview. Scroll through the field notes to follow the beetles from a block header to a share.':'You can edit your launch and preview its artwork here. Wallet connections and transactions are unavailable in this preview.')
  },true)
- document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();notify('This local copy cannot submit transactions.')},true)
+ document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();notify('This preview cannot submit transactions.')},true)
  document.addEventListener('DOMContentLoaded',()=>{
   if(root.pathname!=='/') for (const a of document.links) {
     const v=a.getAttribute('href')
@@ -40,7 +47,7 @@
   let footer=document.querySelector('footer')
   if(footer){
    const p=document.createElement('p')
-   p.textContent='Local archive · Data captured 29 December 2026 · No live submissions'
+   p.textContent='Preview · Block data recorded 29 December 2026 · Wallets and live mining are off'
    footer.append(p)
   }
  })

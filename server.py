@@ -5,8 +5,8 @@ ROOT=Path(__file__).resolve().parent
 HOST="127.0.0.1"
 PORT=int(sys.argv[1]) if len(sys.argv)>1 and sys.argv[1].isdigit() else 43871
 BASE=f'http://{HOST}:{PORT}/'
-paths={'/'+rel: ROOT/rel for rel in json.loads((ROOT/'source-sha256.json').read_text())}
-paths.update({'/':ROOT/'index.html','/local.js':ROOT/'local.js','/favicon.ico':ROOT/'img/mark.svg','/preview.png':ROOT/'preview.png'})
+paths={'/'+rel: ROOT/rel for rel in json.loads((ROOT/'public-files.json').read_text())}
+paths.update({'/':ROOT/'index.html','/local.js':ROOT/'local.js','/favicon.ico':ROOT/'img/kabutoshi.webp','/preview.png':ROOT/'preview.png'})
 for name,file in list(paths.items()):
  if name.endswith('.html'):paths[name[:-5]]=file
  if name.startswith('/api/') and name.endswith('.json'):paths[name[:-5]]=file
@@ -27,7 +27,7 @@ class Local(BaseHTTPRequestHandler):
   self.send_response(200)
   self.send_header('Content-Type',mime)
   self.send_header('Content-Length',str(len(data)))
-  self.send_header('X-Bitswarm-Archive','1')
+  self.send_header('X-Kabutoshi-Preview','1')
   self.send_header('X-Content-Type-Options','nosniff')
   self.send_header('Content-Security-Policy',"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'")
   self.send_header('Referrer-Policy','no-referrer')
@@ -40,7 +40,7 @@ class Local(BaseHTTPRequestHandler):
 if __name__=='__main__':
  try:server=ThreadingHTTPServer((HOST,PORT), Local)
  except OSError:
-  if urllib.request.urlopen(BASE,timeout=2).headers.get('X-Bitswarm-Archive')=='1':
+  if urllib.request.urlopen(BASE,timeout=2).headers.get('X-Kabutoshi-Preview')=='1':
    webbrowser.open(BASE);sys.exit()
   raise
  if '--open' in sys.argv:threading.Timer(.6,webbrowser.open,[BASE]).start()

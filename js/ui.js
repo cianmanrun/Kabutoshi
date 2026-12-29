@@ -13,7 +13,7 @@ export const beetle = (id) => 'Beetle ' + String(id).slice(0, 6);
 export function nav() { const n = $('.nav'); if (!n) return; const mark = el('i', { style: 'position:absolute;top:0;left:0;width:1px;height:12px;pointer-events:none' }); document.body.prepend(mark); new IntersectionObserver(([e]) => n.classList.toggle('on', !e.isIntersecting)).observe(mark); }
 
 /** The bar at the bottom. It is there from the moment the beetles are released until they are stopped. */
-export function dock(dig, { name = 'Bitswarm', onStop = null } = {}) {
+export function dock(dig, { name = 'Kabutoshi', onStop = null } = {}) {
   const dd = (v) => el('dd', {}, v), rate = dd('Waking up'), fields = dd('0'), best = dd('0'), shares = dd('0'), said = el('p', { class: 'grow num', role: 'status' }), chip = el('dt', {}, 'hashes a second'), line = (k, v, c) => el('dl', { class: c || '' }, typeof k === 'string' ? el('dt', {}, k) : k, v), MODES = [['light', 'Light'], ['steady', 'Steady'], ['full', 'Full']];
   const pace = MODES.map(([m, t]) => el('button', { type: 'button', 'aria-pressed': String(dig.mode === m), 'data-m': m, on: { click: () => dig.setMode(m) } }, t)), stop = el('button', { type: 'button', class: 'block white small stop', on: { click: () => { dig.stop(); onStop?.(); } } }, 'Stop');
   const box = el('section', { class: 'dock', 'aria-label': 'Your beetles' }, line(chip, rate, 'rate'), line('fields dug', fields, 'more'), line('zeros, best hash', best), line('shares counted', shares, 'more'), said, el('div', { class: 'pace', role: 'group', 'aria-label': 'How hard they dig' }, pace), stop); document.body.append(box);

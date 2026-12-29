@@ -7,7 +7,7 @@ import sys
 base = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=False)
-files = json.loads((base / 'source-sha256.json').read_bytes())
+files = json.loads((base / 'public-files.json').read_bytes())
 policy = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
           "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; "
           "form-action 'none'; object-src 'none'; base-uri 'none'")

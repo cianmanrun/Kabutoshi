@@ -1,9 +1,10 @@
-// The beetle of Bitswarm, made of voxels. One unit = one voxel. x right, y forward (the head looks to +y), z up, z = 0 is the ground it stands on.
+// The beetle of Kabutoshi, made of voxels. One unit = one voxel. x right, y forward (the head looks to +y), z up, z = 0 is the ground it stands on.
 // Everything that moves is a part of its own; kit/stage.js moves the parts in the vertex shader, so a thousand beetles cost as little as one.
 export const PART = { body: 0, elyL: 1, elyR: 2, wingL: 3, wingR: 4, antL: 5, antR: 6, leg: 8 }; // leg i (0..5) segment s (0..2): 8 + i * 3 + s
 export const COL = { black: 0, white: 1, orange: 2, inner: 3, membrane: 4, vein: 5, shell: 6, belly: 7, eye: 8 };
 
 // The body from above, right half, column 0 is the middle line. k black rim, w white, . nothing. First row = front.
+const HORN = ['.32...01.', '3210.0123', '210432101', '.0432104.', '..32104..', '...104...', '...043...'];
 const HEAD = ['kkkk', 'kkkkk', 'kkkkkk', 'kkkkkk', 'kkkkkkk'];
 const THORAX = ['kkkkkkkkk', 'kkkkkkkkkk', 'wwwwwwwkkk', 'wwwwwwwwkk', 'wwwwwwwwkk', 'wwwwwwwwkk', 'kkkkkkkkkk'];
 const SHELL = ['kkkkkkkkkkk', 'wwwwwwwwkkk', 'wwwwwwwwwkkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwkkk', 'wwwwwwwwwkk', 'wwwwwwwwkkk', 'wwwwwwwkkk', 'wwwwwwkkk', 'wwwwkkkk', 'kkkkkkk', 'kkkk'];
@@ -56,6 +57,15 @@ export function buildBug() {
   for (let y = 0; y < THORAX.length; y++) for (let x = -10; x <= 10; x++) { const c = inside(THORAX, x, y); if (c === '.') continue; const Y = THORAX_Y - 1 - y; for (let z = 3; z < 7; z++) put(body, x, Y, z, COL.black);
     if (c === 'w') { put(body, x, Y, 7, COL.white); const deep = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => inside(THORAX, x + a, y + b) === 'w'); if (deep) put(body, x, Y, 8, COL.white); } }
   for (let y = 0; y < HEAD.length; y++) for (let x = -7; x <= 7; x++) { const c = inside(HEAD, x, y); if (c === '.') continue; const Y = HEAD_Y - 1 - y; for (let z = 3; z < 6 + (y > 0 && Math.abs(x) < 6 ? 1 : 0); z++) put(body, x, Y, z, COL.black); }
+  // Twin branching tips. The same rows also paint the flat portrait.
+  HORN.forEach((line, row) => {
+    [...line].forEach((value, col) => {
+      if (value === '.') return;
+      const y = HEAD_Y + 4 - row;
+      for (let z = 6; z < 9; z++) put(body, col - 4, y, z, 9 + Number(value));
+    });
+  });
+  for (const x of [-3, 3]) put(body, x, HEAD_Y - 3, 7, COL.eye);
   meshOf(body, PART.body, out, { ox: -.5 });
   // the two halves of the shell turn around their front inner corner
   meshOf(L, PART.elyL, out, { ox: -.5 }); meshOf(R, PART.elyR, out, { ox: -.5 });
@@ -87,5 +97,11 @@ export function shellOf(hash) {
 /** The same beetle as flat pixels, for the logo: rows of k (black), w (white), o (orange), . (nothing). */
 export function flatBug(shell = houseShell()) {
   const W = 19, rows = ['...KKKK', '......KK', '.....KKK', '....K..KK....KK', '...K....K...KK', '..KK........KK', 'KKKK.......KK', 'KKKKK......KK', 'KKKKK.....KKK', 'KKKKKK...KKK', 'KKKKKKKKKKK', 'KKKKKKKKKK', 'WWWWWWWKK', 'WWWWWWWWKK', 'WWWWWWWWKK', 'WWWWWWWWKK', 'KKKKKKKKKKK...KKK', 'KKKKKKKKKKKKKKKKK', 'WWWWWWWWKKKKKK', 'WWWWWWWWWKKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKKKK', 'WWWWWWWWWWKKKKK', 'WWWWWWWWWWKK.KKK', 'WWWWWWWWWWKK..KK', 'WWWWWWWWWKKK..KKK', 'WWWWWWWWWKK....KK', 'WWWWWWWWKKK....KK', 'WWWWWWWKKK.....KK', 'WWWWWWKKK', 'WWWWKKKK', 'KKKKKKK', 'KKKK'];
-  return rows.map((r, y) => { const h = r.padEnd(W, '.').toLowerCase(); let s = [...h].slice(1).reverse().join('') + h; if (y >= 18) { const a = [...s]; for (let x = 0; x < SHELL_W; x++) { const i = W - 1 - 10 + x, v = shell[(y - 17) * SHELL_W + x]; if (a[i] === 'w' && y - 17 < SHELL_H) a[i] = v === COL.orange ? 'o' : v === COL.black ? 'k' : 'w'; } s = a.join(''); } return s; });
+  return rows.map((r, y) => { const h = r.padEnd(W, '.').toLowerCase(); let s = [...h].slice(1).reverse().join('') + h; if (y >= 18) { const a = [...s]; for (let x = 0; x < SHELL_W; x++) { const i = W - 1 - 10 + x, v = shell[(y - 17) * SHELL_W + x]; if (a[i] === 'w' && y - 17 < SHELL_H) a[i] = v === COL.orange ? 'o' : v === COL.black ? 'k' : 'w'; } s = a.join(''); }
+    if (y < HORN.length) {
+      const a = [...s];
+      [...HORN[y]].forEach((value, col) => { if (value !== '.') a[W - 5 + col] = value; });
+      s = a.join('');
+    }
+    return s; });
 }

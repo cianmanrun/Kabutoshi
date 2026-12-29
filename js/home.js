@@ -12,8 +12,8 @@ let world = null, draft = null, tip = null, rec = null, recMap = null, tops = []
 /** The zeros a hash needs at the front to be under the target whatever comes after them. */
 const needOf = (bits) => 256 - targetOf(bits).toString(2).length + 1;
 /** The line stands there from the first moment, so the ground leaves it a place, and it is shown when the chain has answered. */
-function sayFacts() { if (R.live) return; const b = (s) => el('b', {}, s), n = tip?.next, small = innerWidth < 901; facts.classList.toggle('wait', !tip); facts.firstElementChild.replaceChildren('Block ', b(count(n ? n.height : 982077)), ' is open.', innerWidth < 600 ? el('br') : ' ', 'It takes a hash with ', b((n ? needOf(n.bits) : 79) + ' zeros'), small ? '.' : ' at the front. The last one was found ', ...(small ? [] : [b(tip ? span(1798508214880 / 1000 - tip.time) : '10 minutes'), ' ago.'])); }
-async function chain() { try { tip = await readTip(); } catch { return; } sayFacts(); $('#need').textContent = `With ${needOf(tip.next.bits)} zeros the same hash is a block.`; const l = tip.blocks[0]; $('#blockof').textContent = `This is the hash of block ${count(l.height)}, found ${span(1798508214880 / 1000 - l.time)} ago. It took the whole network about ${big(workOf(l.bits))} hashes.`; odds(); }
+function sayFacts() { if (R.live) return; const b = (s) => el('b', {}, s), n = tip?.next, small = innerWidth < 901; facts.classList.toggle('wait', !tip); facts.firstElementChild.replaceChildren('Snapshot · Block ', b(count(n ? n.height : 982077)), innerWidth < 600 ? el('br') : ' ', ' / ', b((n ? needOf(n.bits) : 79) + ' zeros'), small ? '' : ' at the front. Previous block ', ...(small ? [] : [b(tip ? span(1798508214880 / 1000 - tip.time) : '10 minutes'), ' earlier.'])); }
+async function chain() { try { tip = await readTip(); } catch { return; } sayFacts(); $('#need').textContent = `With ${needOf(tip.next.bits)} zeros the same hash is a block.`; const l = tip.blocks[0]; $('#blockof').textContent = `This is the hash of block ${count(l.height)}, found ${span(1798508214880 / 1000 - l.time)} before the snapshot. It took the whole network about ${big(workOf(l.bits))} hashes.`; odds(); }
 const lastHash = () => tip?.blocks[0]?.hash || rec?.hash;
 
 // ---------- the stage ----------
@@ -34,6 +34,7 @@ function go(i, first) {
 function shareNow() { const l = R.dig?.shares.filter((s) => s.state === 'counted') || [], b = l.reduce((m, s) => (!m || s.zeros > m.zeros ? s : m), null); $('#shareof').textContent = b ? `This one is yours: ${b.zeros} zeros at the front, checked by the server and written down as ${workText(b.work)} hashes.` : 'This one starts with 37 zeros. A single graphics card found it while we tested this page, and on average it takes 137 billion hashes to see one.'; return b || PROOF; }
 
 function frame(dt, t) {
+  if (scrollY === 0 && !R.live && world.name === 'hero') return;
   const i = where(), k = keyOf(i); if (k !== want) { want = k; wantAt = t; } if (want !== now && t - wantAt > 110) go(i); world.slide = Math.min(scrollY, vh * 1.4); for (let left = dt; left > 1e-5; left -= 1 / 60) world.step(Math.min(left, 1 / 60)); R.flush(); world.draw(); if (inkOn) drawInk();
 }
 /** The drawing over the scene. */
@@ -44,7 +45,7 @@ function drawInk() {
 }
 
 // ---------- digging for real ----------
-const R = releaser({ button, swarm: house, name: 'Bitswarm', changed: () => { facts.hidden = R.dig.running; if (!R.dig.running) sayFacts(); }, checked: () => { if (now === 'bitsshare' && world?.name === 'bits') world.setHash(shareNow().hash); } });
+const R = releaser({ button, swarm: house, name: 'Kabutoshi', changed: () => { facts.hidden = R.dig.running; if (!R.dig.running) sayFacts(); }, checked: () => { if (now === 'bitsshare' && world?.name === 'bits') world.setHash(shareNow().hash); } });
 
 // ---------- a finished block, dug again ----------
 const again = { busy: false, map: null }, said = $('#said'), dig2 = $('#again'); let halt = null;

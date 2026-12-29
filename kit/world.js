@@ -1,4 +1,4 @@
-// The scenes of Bitswarm: one stage, one swarm, and five places it flies between. The page and the film both use this; the page tells it the time from the clock, the film picture by picture.
+// The scenes of Kabutoshi: one stage, one swarm, and five places it flies between. The page and the film both use this; the page tells it the time from the clock, the film picture by picture.
 import { createStage, hexLabels, BUG, CUBE, turn } from './stage.js'; import { Glide, clamp, mix, ease, out, ramp, smooth, wrap, rng, spring, TAU } from './move.js'; import { Beetle, Ground, forage, duck } from './flock.js';
 const LN = Math.log;
 /** A loose cube with a byte on it. */

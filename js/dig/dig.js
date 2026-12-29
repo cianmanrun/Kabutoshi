@@ -14,7 +14,7 @@ export async function readTip(force) {
     if (t) { t.got = Date.now(); if (!tipNow || t.height >= tipNow.height) tipNow = t; } })().finally(() => { asking = null; }); await asking; if (!tipNow) throw new Error('Bitcoin could not be reached.'); return tipNow;
 }
 /** The eight bytes this browser signs its beetles with. They stand in every block it digs, and in the list of the swarm. */
-export function bugId() { let v = ''; try { v = localStorage.getItem('bitswarm.bug') || ''; } catch {} if (!/^[0-9a-f]{16}$/.test(v)) { v = hex(rand(8)); try { localStorage.setItem('bitswarm.bug', v); } catch {} } return v; }
+export function bugId() { let v = ''; try { v = localStorage.getItem('kabutoshi.bug') || ''; } catch {} if (!/^[0-9a-f]{16}$/.test(v)) { v = hex(rand(8)); try { localStorage.setItem('kabutoshi.bug', v); } catch {} } return v; }
 
 /** The eighty bytes of a block that is on the chain, from what an explorer says about it. null when they do not hash to its name. */
 export function headerFrom(b) { try { const h = headerOf({ version: b.version, prev: b.prev, root: rev(unhex(b.root)), time: b.time, bits: b.bits, nonce: b.nonce }); return show(sha256d(h)) === b.hash ? h : null; } catch { return null; } }
@@ -27,7 +27,7 @@ export async function digAgain(header, heard, stop = {}) {
   return { ms: performance.now() - t, best, kind };
 }
 
-export function createDig(swarm = { id: 'house', name: 'Bitswarm', btc: null }) {
+export function createDig(swarm = { id: 'house', name: 'Kabutoshi', btc: null }) {
   const ears = {}, emit = (t, d) => (ears[t] || []).forEach((f) => { try { f(d); } catch (e) { console.error(e); } }), fields = new Map(), bug = bugId(), bugBytes = Uint8Array.from(bug.match(/../g), (x) => parseInt(x, 16));
   let workers = [], kind = '', dead = false, lost = [], asks = 0, later = 0, gen = 0, roll = new DataView(rand(4).buffer).getUint32(0), k = 0, tipTimer = 0, starting = null, since = 0, ring = [], sending = 0, queue = [];
   const D = { on(t, f) { (ears[t] ||= []).push(f); return () => { ears[t] = ears[t].filter((x) => x !== f); }; }, bug, swarm, running: false, mode: 'light', kind: '', chip: '', rate: 0, hashes: 0, fields: 0, best: null, shares: [], work: 0, view: null, tip: null, k: 0, error: '' };

@@ -3,7 +3,7 @@ import { World } from '../kit/world.js'; import { Draft } from '../kit/draft.js'
 const D = document, el = (k) => D.getElementById(k), esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), short = (a, n = 4) => a.slice(0, n) + '…' + a.slice(-4), bytes = (s) => new TextEncoder().encode(s).length;
 const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)), CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const form = el('form'), done = el('done'), say = el('say'), go = el('go'), dlg = el('pick'), home = say.parentNode;
-const TEXT = ['name', 'tick', 'btc', 'desc', 'x', 'tg', 'web'], BUYS = [0, .1, .5, 1, 'own'], KEEP = 'bitswarm.form', LAST = 'bitswarm.last';
+const TEXT = ['name', 'tick', 'btc', 'desc', 'x', 'tg', 'web'], BUYS = [0, .1, .5, 1, 'own'], KEEP = 'kabutoshi.form', LAST = 'kabutoshi.last';
 /* own = the picture is one the visitor gave, sum = the amount typed for a first buy */
 const S = { name: '', tick: '', btc: '', desc: '', x: '', tg: '', web: '', buy: 0, sum: '', img: '', own: false };
 const shelf = (f) => { try { return f(); } catch { return { getItem: () => null, setItem() {}, removeItem() {} }; } }, SS = shelf(() => sessionStorage), LS = shelf(() => localStorage);
@@ -14,12 +14,12 @@ nav();
 
 /* ---------- the beetle next to the form ---------- */
 async function scene() {
-  await D.fonts.load('600 40px "Paper Mono"', '0a'); const w = new World(el('gl'), { swarm: 10, ground: [64, 56] }); if (!w.ok) return; await w.init(); world = w; draft = new Draft(el('ink').getContext('2d')); w.stage.shell(1, shellNow()); w.bugs.forEach((b) => { b.shell = 1; }); fit(); w.to('portrait'); w.step(1 / 120); w.draw(); el('gl').classList.add('on'); picture();
+  await D.fonts.load('600 40px "Paper Mono"', '0a'); const w = new World(el('gl'), { swarm: 10, ground: [64, 56] }); if (!w.ok) return; await w.init(); world = w; draft = new Draft(el('ink').getContext('2d')); w.stage.shell(1, shellNow()); w.bugs.forEach((b) => { b.shell = 1; }); fit(); w.to('portrait'); for (let step=0; step<74; step++) w.step(1/60); w.draw(); el('gl').classList.add('on'); picture();
   addEventListener('resize', fit); const c = clock((dt) => { for (let l = dt; l > 1e-5; l -= 1 / 60) w.step(Math.min(l, 1 / 60)); w.draw(); ink(); }, w.stage); new IntersectionObserver(([e]) => c.run(e.isIntersecting)).observe($('.view')); window.__world = w; if (CALM.matches) for (let i = 0; i < 300; i++) w.step(1 / 60);
 }
 function fit() { if (!world) return; const v = $('.view'), w = v.clientWidth, h = v.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(4.4e6 / (w * h)))), wide = innerWidth > 1100; draft.u = dpr; const c = el('ink'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); world.roomy = wide && w > 1240; world.size(w, h, dpr, wide ? { left: Math.round($('.side form').getBoundingClientRect().right || $('.side').getBoundingClientRect().right) + 40, top: 74 } : {}); }
 function ink() {
-  const w = world, c = draft.c, u = draft.u; c.clearRect(0, 0, c.canvas.width, c.canvas.height); if (w.name !== 'portrait' || !w.roomy) return; const name = nm() || 'Bitswarm', h = nm() ? nameHex(name) : '', a = btcOf(), need = tip ? 256 - targetOf(tip.next.bits).toString(2).length + 1 : 0;
+  const w = world, c = draft.c, u = draft.u; c.clearRect(0, 0, c.canvas.width, c.canvas.height); if (w.name !== 'portrait' || !w.roomy) return; const name = nm() || 'Kabutoshi', h = nm() ? nameHex(name) : '', a = btcOf(), need = tip ? 256 - targetOf(tip.next.bits).toString(2).length + 1 : 0;
   overPortrait(draft, w, w.starBug, w.t - w.since, { left: w.view.left * u, size: w.view.w > 1700 ? 15 : 14, words: { hash: nm() ? ['Read off the SHA-256', `of “${name.length > 18 ? name.slice(0, 17) + '…' : name}”:`, h.slice(0, 16) + '…'] : ['The name of the coin', 'decides its pattern.'], pays: a ? [`Pays the ${tip?.next.reward ?? 3.125} BTC`, 'of every block to', short(a.address, 8)] : null, paysAt, bits: need ? [`Block ${count(tip.next.height)} needs`, `${need} zeros at the front.`] : null } });
 }
 

@@ -21,4 +21,4 @@ export function releaser({ button, swarm, name, words = ['Release the beetles', 
   button.addEventListener('click', toggle); return R;
 }
 /** The address the beetles of the front page dig for. */
-export const house = async () => ({ id: 'house', name: 'Bitswarm', btc: (await load('/api/config').catch(() => ({}))).house || null });
+export const house = async () => ({ id: 'house', name: 'Kabutoshi', btc: (await load('/api/config').catch(() => ({}))).house || null });

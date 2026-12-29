@@ -45,7 +45,7 @@ export const numberOf = (hash) => BigInt('0x' + hex(rev(hash)));
 
 // ---------- the block a swarm works on ----------
 // Only the coinbase in it: no other transactions, so nobody has to be trusted with a list of them. It pays the whole reward to the address the coin was launched with.
-export const TAG = '/bitswarm/', NOBODY = Uint8Array.of(0x6a); // 6a: OP_RETURN, for a swarm without an address
+export const TAG = '/kabutoshi/', NOBODY = Uint8Array.of(0x6a); // 6a: OP_RETURN, for a swarm without an address
 const num = (n) => { const o = []; let v = n; while (v > 0) { o.push(v & 255); v = Math.floor(v / 256); } if (o[o.length - 1] & 0x80) o.push(0); return Uint8Array.from(o); };
 /** swarm: up to 14 letters. k: how many zeros a share needs, written into the block before anybody looks for them. bug: 8 bytes, whose work it is. roll: 4 bytes, a new number for every field of 2^32. */
 export function coinbaseOf({ height, script, swarm = '', k, bug, roll }) {

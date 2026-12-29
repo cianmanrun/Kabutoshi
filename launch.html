@@ -2,35 +2,36 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="local.js"></script><title>Launch a swarm · Bitswarm</title>
-<link rel="canonical" href="https://bitswarm.fun/launch">
+<script src="local.js"></script><title>Launch a swarm · Kabutoshi</title>
+<link rel="canonical" href="https://cianmanrun.github.io/Kabutoshi/launch.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Bitswarm">
-<meta property="og:url" content="https://bitswarm.fun/launch">
-<meta property="og:title" content="Launch a swarm on Bitswarm">
+<meta property="og:site_name" content="Kabutoshi">
+<meta property="og:url" content="https://cianmanrun.github.io/Kabutoshi/launch.html">
+<meta property="og:title" content="Launch a swarm on Kabutoshi">
 <meta property="og:description" content="Launch a coin on pump.fun from your own wallet and add a Bitcoin address for its swarm.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Launch a swarm on Bitswarm">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Launch a swarm on Kabutoshi">
 <meta name="twitter:description" content="Launch a coin on pump.fun from your own wallet and add a Bitcoin address for its swarm.">
-<meta property="og:image" content="https://bitswarm.fun/img/og.jpg?v=3e3v">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:image" content="https://bitswarm.fun/img/og.jpg?v=3e3v">
-<meta name="description" content="Launch a coin on pump.fun from your own wallet and add a Bitcoin address. Its swarm hashes real block headers for that address, in the browser of everyone who helps."><meta name="theme-color" content="#ffffff"><link rel="icon" href="img/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/icon.png">
-<link rel="preload" href="fonts/MozillaHeadline-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/HostGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:image" content="https://cianmanrun.github.io/Kabutoshi/img/kabutoshi.png">
+<meta property="og:image:width" content="1254">
+<meta property="og:image:height" content="1254">
+<meta name="twitter:image" content="https://cianmanrun.github.io/Kabutoshi/img/kabutoshi.png">
+<meta name="description" content="Launch a coin on pump.fun from your own wallet and add a Bitcoin address. Its swarm hashes real block headers for that address, in the browser of everyone who helps."><meta name="theme-color" content="#ffffff"><link rel="icon" href="img/kabutoshi.webp" type="image/webp"><link rel="apple-touch-icon" href="img/kabutoshi.png">
+<link rel="preload" href="fonts/caveatbrush.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/HostGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/launch.css">
 <link rel="modulepreload" href="js/launch.js"><link rel="modulepreload" href="kit/world.js"><link rel="modulepreload" href="kit/stage.js"><link rel="modulepreload" href="kit/bug.js">
+<link rel="stylesheet" href="css/notebook.css">
 </head>
 <body class="lp">
 <a class="skip" href="#form">Skip to the form</a>
-<header class="nav"><a class="brand" href="/" aria-label="Bitswarm"><img src="img/mark.svg" alt="" width="34" height="34">Bitswarm</a><button class="addr" type="button" data-ca="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump" title="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump"><b>CA</b><span class="mono">HUx3eA…G4pjpump</span><i aria-live="polite">Copy</i></button><nav><a class="far" href="/#swarms">Swarms</a><a class="far" href="/#odds">Odds</a><a href="/docs">Protocol</a></nav><button class="block small white" type="button" id="who"><span>Connect wallet</span></button></header>
+<header class="nav"><a class="brand" href="/" aria-label="Kabutoshi"><img src="img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><button class="addr" type="button" data-contract disabled title="Contract address to be announced"><b>CA</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><nav id="routes"><a class="far" href="/#swarms">Swarms</a><a class="far" href="/#odds">Odds</a><a href="/docs">Protocol</a></nav><a class="social" role="link" aria-disabled="true" title="X account to be announced" aria-label="X account to be announced"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817-5.967 6.817H1.68l7.73-8.835L1.254 2.25h6.826l4.713 6.231zM17.083 19.77h1.833L7.084 4.126H5.117z"/></svg></a><button class="block small white" type="button" id="who"><span>Connect wallet</span></button><button class="menukey" type="button" aria-label="Toggle navigation" aria-controls="routes" aria-expanded="false"><svg width="23" height="22" viewBox="0 0 23 22" aria-hidden="true"><path d="M2 5L20 4M3 11H21M2 17L19 18" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg></button></header>
 <main class="lay">
   <div class="view" aria-hidden="true"><canvas id="gl"></canvas><canvas id="ink"></canvas></div>
   <div class="side">
     <form id="form" autocomplete="off" novalidate>
-      <h1>Launch a swarm.</h1>
+      <span class="chapter">Launch preview</span><h1>Launch a swarm.</h1>
       <p class="lead">You launch a normal pump.fun coin from your own wallet. It comes with a page where everyone can mine Bitcoin for the address you enter here.</p>
-      <noscript><p class="say">This page needs JavaScript to talk to your wallet.</p></noscript>
+      <aside class="notice">Try the form and preview your beetle. Wallet connections and live launches are off.</aside><noscript><p class="say">This page needs JavaScript to talk to your wallet.</p></noscript>
       <div class="idn">
         <label class="pic" id="drop"><input type="file" id="pic" accept="image/*" aria-label="Picture of the coin" aria-describedby="picSay"><canvas id="picArt" width="360" height="360"></canvas></label>
         <div class="idf">
@@ -54,7 +55,7 @@
       <section class="end" aria-label="Launch">
         <p class="say" id="say" role="alert" hidden></p>
         <div class="run"><button type="submit" class="block go" id="go"><span>Connect a wallet</span></button><i class="steps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i><p id="cost">A launch costs about 0.0031 SOL, paid by your wallet.</p></div>
-        <p class="help">The creator fees of the coin are yours to claim on pump.fun. Bitswarm never holds your keys.</p>
+        <p class="help">The creator fees of the coin are yours to claim on pump.fun. Kabutoshi never holds your keys.</p>
         <p class="help" id="last" hidden></p>
       </section>
     </form>
@@ -67,7 +68,7 @@
     </section>
   </div>
 </main>
-<footer class="foot"><a class="brand" href="/"><img src="img/mark.svg" alt="" width="34" height="34">Bitswarm</a><a href="/#swarms">Swarms</a><a href="/launch">Launch</a><a href="/docs">Protocol</a><a href="/docs#privacy">Privacy</a><a href="/docs#terms">Terms</a><button class="addr full" type="button" data-ca="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump" title="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump"><b>Contract address</b><span class="mono">HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump</span><i aria-live="polite">Copy</i></button><p>Coins are launched on pump.fun with your own wallet. Bitswarm holds no keys and no money. The block data comes from public Bitcoin explorers.</p></footer>
+<footer class="foot"><a class="brand" href="/"><img src="img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><a href="/#swarms">Swarms</a><a href="/launch">Launch</a><a href="/docs">Protocol</a><a href="/docs#privacy">Privacy</a><a href="/docs#terms">Terms</a><a class="social" role="link" aria-disabled="true" title="X account to be announced" aria-label="X account to be announced"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817-5.967 6.817H1.68l7.73-8.835L1.254 2.25h6.826l4.713 6.231zM17.083 19.77h1.833L7.084 4.126H5.117z"/></svg></a><button class="addr full" type="button" data-contract disabled title="Contract address to be announced"><b>Contract address</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><p>Coins are launched on pump.fun with your own wallet. Kabutoshi holds no keys and no money. The block data comes from public Bitcoin explorers.</p></footer>
 <dialog id="pick" aria-labelledby="h-pick"><div class="box"><h2 id="h-pick" tabindex="-1"></h2><p></p><div class="ws"></div><button type="button" class="link shut">Close</button></div></dialog>
 <script type="module" src="js/ca.js"></script>
 <script type="module" src="js/launch.js"></script>

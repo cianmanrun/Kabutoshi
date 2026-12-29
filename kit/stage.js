@@ -1,4 +1,4 @@
-// The world of Bitswarm on a canvas: a field of blocks, beetles and loose cubes, flat shaded, white on white, with soft light. WebGL2, no libraries.
+// The world of Kabutoshi on a canvas: a field of blocks, beetles and loose cubes, flat shaded, white on white, with soft light. WebGL2, no libraries.
 // live: one pass per frame, soft shadows by filtering. film: many exact passes per frame (light, lens and time move a little in each), added up in linear light.
 // Units: one block of the field = 1. x right, y away from the viewer, z up. A beetle voxel is `scale` blocks.
 import { buildBug, houseShell, SHELL_W, SHELL_H, PART } from './bug.js';
@@ -69,6 +69,11 @@ const FS_BUG = `${HEAD}in vec3 vW, vN, vP, vLN; in vec4 vSS, vSK; in float vAO; 
 void main() { int c = int(vK.y + .5); vec3 col; float ao = mix(.62, 1., vAO); vec3 q = vP - vLN * .3 + vec3(.5, 0., 0.), an = abs(vLN);
   if (c == 6) { ivec2 t = ivec2(int(floor(q.x)) + 10, -1 - int(floor(q.y))); int id = int(vI.x + .5); t = clamp(t, ivec2(0), ivec2(${SHELL_W - 1}, ${SHELL_H - 1})) + ivec2(id % 32, id / 32) * ivec2(${SHELL_W}, ${SHELL_H}); c = int(texelFetch(uShell, t, 0).r * 255. + .5); if (vLN.z < -.5) c = 3; }
   col = c == 0 ? vec3(.066, .066, .07) : c == 1 ? vec3(1.) : c == 2 || c == 7 ? vec3(.969, .576, .102) : c == 3 ? vec3(.85, .855, .865) : c == 4 ? vec3(.97, .975, .985) : c == 5 ? vec3(.6, .61, .64) : vec3(1.);
+  // Kabutoshi's crayon horn, separate from each token's generated shell.
+  if (c >= 9) {
+    col = c == 9 ? vec3(1.,.19,.28) : c == 10 ? vec3(1.,.76,.06)
+        : c == 11 ? vec3(.12,.71,.96) : c == 12 ? vec3(.97,.31,.66) : vec3(.3,.83,.5);
+  }
   if (c == 7 && uEngine >= 0.) { float k = floor((-floor(q.y) - 2.) * .5 + .01) * 8. + floor((floor(q.x) + 7.) * .5 + .01), d = uEngine - k; col = d < 0. ? vec3(.3, .185, .06) : mix(vec3(1.), col, clamp(d * .4, 0., 1.)); }
   vec2 uv = fract(an.z > .5 ? q.xy : an.x > .5 ? q.yz : q.xz + vec2(0.)), px = fwidth(an.z > .5 ? q.xy : an.x > .5 ? q.yz : q.xz); float see = clamp(1.35 - 5. * max(px.x, px.y), 0., 1.) * uGrid, e = vK.x < 7.5 ? line(uv, max(px, vec2(1e-4)), .55) * see : 0.; col = c == 0 ? col + e * .085 : col * (1. - e * (c == 1 ? .1 : .13));
   if (c == 0) col += (h21(floor(q.xy) + vI.w * 7.) - .5) * .022 * see + max(vN.z, 0.) * .02;

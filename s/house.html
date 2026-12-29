@@ -2,32 +2,33 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="../local.js"></script><title>Bitswarm is digging on Bitswarm</title>
-<link rel="canonical" href="https://bitswarm.fun/s/house">
+<script src="../local.js"></script><title>House swarm · Kabutoshi</title>
+<link rel="canonical" href="https://cianmanrun.github.io/Kabutoshi/s/house.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Bitswarm">
-<meta property="og:url" content="https://bitswarm.fun/s/house">
-<meta property="og:title" content="Bitswarm is digging on Bitswarm">
-<meta property="og:description" content="Open the page and release a beetle. It hashes real Bitcoin block headers for Bitswarm, and every share is checked and counted.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bitswarm is digging on Bitswarm">
-<meta name="twitter:description" content="Open the page and release a beetle. It hashes real Bitcoin block headers for Bitswarm, and every share is checked and counted.">
-<meta property="og:image" content="https://bitswarm.fun/img/og.jpg?v=3e3v">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:image" content="https://bitswarm.fun/img/og.jpg?v=3e3v">
-<meta name="description" content="Open the page and release a beetle. It hashes real Bitcoin block headers for Bitswarm, and every share is checked and counted.">
-<meta name="theme-color" content="#ffffff"><link rel="icon" href="../img/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="../img/icon.png">
-<link rel="preload" href="../fonts/MozillaHeadline-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/HostGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:site_name" content="Kabutoshi">
+<meta property="og:url" content="https://cianmanrun.github.io/Kabutoshi/s/house.html">
+<meta property="og:title" content="House swarm · Kabutoshi">
+<meta property="og:description" content="Open the page and release a beetle. It hashes real Bitcoin block headers for Kabutoshi, and every share is checked and counted.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="House swarm · Kabutoshi">
+<meta name="twitter:description" content="Open the page and release a beetle. It hashes real Bitcoin block headers for Kabutoshi, and every share is checked and counted.">
+<meta property="og:image" content="https://cianmanrun.github.io/Kabutoshi/img/kabutoshi.png">
+<meta property="og:image:width" content="1254">
+<meta property="og:image:height" content="1254">
+<meta name="twitter:image" content="https://cianmanrun.github.io/Kabutoshi/img/kabutoshi.png">
+<meta name="description" content="Open the page and release a beetle. It hashes real Bitcoin block headers for Kabutoshi, and every share is checked and counted.">
+<meta name="theme-color" content="#ffffff"><link rel="icon" href="../img/kabutoshi.webp" type="image/webp"><link rel="apple-touch-icon" href="../img/kabutoshi.png">
+<link rel="preload" href="../fonts/caveatbrush.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="../fonts/HostGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../css/base.css"><link rel="stylesheet" href="../css/home.css"><link rel="stylesheet" href="../css/swarm.css">
 <link rel="modulepreload" href="../js/swarm.js"><link rel="modulepreload" href="../kit/world.js"><link rel="modulepreload" href="../kit/stage.js"><link rel="modulepreload" href="../kit/bug.js">
-</head>
+<link rel="stylesheet" href="../css/notebook.css">
+<meta name="robots" content="noindex"></head>
 <body class="sp">
 <a class="skip" href="#work">Skip to the numbers</a>
-<header class="nav"><a class="brand" href="/" aria-label="Bitswarm"><img src="../img/mark.svg" alt="" width="34" height="34">Bitswarm</a><button class="addr" type="button" data-ca="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump" title="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump"><b>CA</b><span class="mono">HUx3eA…G4pjpump</span><i aria-live="polite">Copy</i></button><nav><a class="far" href="/#swarms">Swarms</a><a class="far" href="/#odds">Odds</a><a href="/docs">Protocol</a></nav><a class="block small white" href="/launch">Launch a swarm</a></header>
+<header class="nav"><a class="brand" href="/" aria-label="Kabutoshi"><img src="../img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><button class="addr" type="button" data-contract disabled title="Contract address to be announced"><b>CA</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><nav id="routes"><a class="far" href="/#swarms">Swarms</a><a class="far" href="/#odds">Odds</a><a href="/docs">Protocol</a></nav><a class="social" role="link" aria-disabled="true" title="X account to be announced" aria-label="X account to be announced"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817-5.967 6.817H1.68l7.73-8.835L1.254 2.25h6.826l4.713 6.231zM17.083 19.77h1.833L7.084 4.126H5.117z"/></svg></a><a class="block small white" href="/launch">Launch<span> a swarm</span></a><button class="menukey" type="button" aria-label="Toggle navigation" aria-controls="routes" aria-expanded="false"><svg width="23" height="22" viewBox="0 0 23 22" aria-hidden="true"><path d="M2 5L20 4M3 11H21M2 17L19 18" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg></button></header>
 <main>
   <section class="face" id="face"><canvas id="gl" aria-hidden="true"></canvas>
-    <div class="who"><h1 id="name" data-rock></h1><p class="lead" id="lead" data-rock></p><p class="own" id="own" hidden><button class="addr" type="button" data-ca=""><b></b><span class="mono"></span><i aria-live="polite">Copy</i></button></p></div>
+    <div class="who"><span class="chapter">Archived example · 29 Dec 2026</span><h1 id="name" data-rock></h1><p class="lead" id="lead" data-rock></p><p class="own" id="own" hidden><button class="addr" type="button" data-ca=""><b></b><span class="mono"></span><i aria-live="polite">Copy</i></button></p></div>
     <div class="acts" data-rock><button class="block" type="button" id="release">Release the beetles</button><a class="block white" id="buy" target="_blank" rel="noopener" hidden>Trade it on pump.fun</a></div>
   </section>
   <section class="wide" id="work"><header><h2>Work it has proven</h2><p>The server counts a share only after it has hashed the header again. A share with 33 zeros stands for 8.6 billion hashes, because that is how many it takes on average to see one.</p></header>
@@ -41,8 +42,8 @@
   <section class="wide" id="coin"><header><h2 id="coinH">The coin</h2></header><dl class="facts2" id="facts2"></dl></section>
   <section class="last"><h2 id="lastH">One more beetle makes it faster.</h2><div class="acts"><button class="block" type="button" id="release2">Release the beetles</button><a class="block white" id="share" target="_blank" rel="noopener">Share this page</a></div></section>
 </main>
-<footer class="foot"><a class="brand" href="/"><img src="../img/mark.svg" alt="" width="34" height="34">Bitswarm</a><a href="/#swarms">Swarms</a><a href="/launch">Launch</a><a href="/docs">Protocol</a><a href="/docs#privacy">Privacy</a><a href="/docs#terms">Terms</a><button class="addr full" type="button" data-ca="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump" title="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump"><b>Contract address</b><span class="mono">HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump</span><i aria-live="polite">Copy</i></button><p>Coins are launched on pump.fun with the wallet of their creator. Bitswarm holds no keys and no money. The block data comes from public Bitcoin explorers.</p></footer>
+<footer class="foot"><a class="brand" href="/"><img src="../img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><a href="/#swarms">Swarms</a><a href="/launch">Launch</a><a href="/docs">Protocol</a><a href="/docs#privacy">Privacy</a><a href="/docs#terms">Terms</a><a class="social" role="link" aria-disabled="true" title="X account to be announced" aria-label="X account to be announced"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817-5.967 6.817H1.68l7.73-8.835L1.254 2.25h6.826l4.713 6.231zM17.083 19.77h1.833L7.084 4.126H5.117z"/></svg></a><button class="addr full" type="button" data-contract disabled title="Contract address to be announced"><b>Contract address</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><p>Coins are launched on pump.fun with the wallet of their creator. Kabutoshi holds no keys and no money. The block data comes from public Bitcoin explorers.</p></footer>
 <script type="module" src="../js/ca.js"></script>
 <script type="module" src="../js/swarm.js"></script>
-<script type="application/json" id="swarm">{"id":"house","name":"Bitswarm","symbol":null,"mint":null,"image":null,"btc":null,"work":19327352832,"rate":8351325.297777778,"bugs":5,"best":34,"hash":"000000002d24821ba606f6c9ab5c62112cdc0acd561a9d19d8b060be254f3cd8","shares":9,"top":[{"bug":"04a92bf219c95cf6","work":4294967296,"shares":2,"best":32,"hash":"00000000970d22faf8fac602e6bf9baef6603027b1225722fccff314fd305654","height":982084,"first":1798505023091,"seen":1798505023308},{"bug":"30d337a40c195031","work":4294967296,"shares":2,"best":33,"hash":"000000004a9f40ec5de095e09e562b38b297e5b0c27d5b632f72c6ee915d6ba5","height":982087,"first":1798506450950,"seen":1798506452608},{"bug":"61f8118c5f0c180b","work":4294967296,"shares":2,"best":34,"hash":"000000002d24821ba606f6c9ab5c62112cdc0acd561a9d19d8b060be254f3cd8","height":982087,"first":1798506525160,"seen":1798506533495},{"bug":"71ec4be2787764aa","work":2147483648,"shares":1,"best":33,"hash":"000000004669738df48173090b3bbe79f020489caf46141823d126cc14a7c9bc","height":982088,"first":1798507318600,"seen":1798507318600},{"bug":"c9dc32694637edff","work":2147483648,"shares":1,"best":31,"hash":"000000011acd5a8f5f300ed524b183aacea946c665f62baf7207d1e4796f5400","height":982087,"first":1798506452562,"seen":1798506452562},{"bug":"ec32bc9e7b56079b","work":2147483648,"shares":1,"best":32,"hash":"000000009e3454c4ee79d3964786bce36b0702b6a4d8938f75884c748fe51545","height":982088,"first":1798507834340,"seen":1798507834340}],"hours":[[1798502400000,4294967296],[1798506000000,15032385536]],"blocks":[]}</script></body>
+<script type="application/json" id="swarm">{"id":"house","name":"House swarm","symbol":null,"mint":null,"image":null,"btc":null,"work":19327352832,"rate":8351325.297777778,"bugs":5,"best":34,"hash":"000000002d24821ba606f6c9ab5c62112cdc0acd561a9d19d8b060be254f3cd8","shares":9,"top":[{"bug":"04a92bf219c95cf6","work":4294967296,"shares":2,"best":32,"hash":"00000000970d22faf8fac602e6bf9baef6603027b1225722fccff314fd305654","height":982084,"first":1798505023091,"seen":1798505023308},{"bug":"30d337a40c195031","work":4294967296,"shares":2,"best":33,"hash":"000000004a9f40ec5de095e09e562b38b297e5b0c27d5b632f72c6ee915d6ba5","height":982087,"first":1798506450950,"seen":1798506452608},{"bug":"61f8118c5f0c180b","work":4294967296,"shares":2,"best":34,"hash":"000000002d24821ba606f6c9ab5c62112cdc0acd561a9d19d8b060be254f3cd8","height":982087,"first":1798506525160,"seen":1798506533495},{"bug":"71ec4be2787764aa","work":2147483648,"shares":1,"best":33,"hash":"000000004669738df48173090b3bbe79f020489caf46141823d126cc14a7c9bc","height":982088,"first":1798507318600,"seen":1798507318600},{"bug":"c9dc32694637edff","work":2147483648,"shares":1,"best":31,"hash":"000000011acd5a8f5f300ed524b183aacea946c665f62baf7207d1e4796f5400","height":982087,"first":1798506452562,"seen":1798506452562},{"bug":"ec32bc9e7b56079b","work":2147483648,"shares":1,"best":32,"hash":"000000009e3454c4ee79d3964786bce36b0702b6a4d8938f75884c748fe51545","height":982088,"first":1798507834340,"seen":1798507834340}],"hours":[[1798502400000,4294967296],[1798506000000,15032385536]],"blocks":[]}</script></body>
 </html>

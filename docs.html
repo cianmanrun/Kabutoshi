@@ -2,34 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script src="local.js"></script><title>The Bitswarm protocol</title>
-<link rel="canonical" href="https://bitswarm.fun/docs">
+<script src="local.js"></script><title>The Kabutoshi protocol</title>
+<link rel="canonical" href="https://cianmanrun.github.io/Kabutoshi/docs.html">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Bitswarm">
-<meta property="og:url" content="https://bitswarm.fun/docs">
-<meta property="og:title" content="The Bitswarm protocol">
+<meta property="og:site_name" content="Kabutoshi">
+<meta property="og:url" content="https://cianmanrun.github.io/Kabutoshi/docs.html">
+<meta property="og:title" content="The Kabutoshi protocol">
 <meta property="og:description" content="How a swarm mines Bitcoin in the browser, byte by byte.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="The Bitswarm protocol">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="The Kabutoshi protocol">
 <meta name="twitter:description" content="How a swarm mines Bitcoin in the browser, byte by byte.">
-<meta property="og:image" content="https://bitswarm.fun/img/og.jpg?v=3e3v">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:image" content="https://bitswarm.fun/img/og.jpg?v=3e3v">
+<meta property="og:image" content="https://cianmanrun.github.io/Kabutoshi/img/kabutoshi.png">
+<meta property="og:image:width" content="1254">
+<meta property="og:image:height" content="1254">
+<meta name="twitter:image" content="https://cianmanrun.github.io/Kabutoshi/img/kabutoshi.png">
 <meta name="description" content="How a swarm mines Bitcoin in the browser, byte by byte: the block it builds, the field of 4,294,967,296 numbers, how shares are checked, and what happens when a block is found.">
-<meta name="theme-color" content="#ffffff"><link rel="icon" href="img/mark.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/icon.png">
-<link rel="preload" href="fonts/MozillaHeadline-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/HostGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#ffffff"><link rel="icon" href="img/kabutoshi.webp" type="image/webp"><link rel="apple-touch-icon" href="img/kabutoshi.png">
+<link rel="preload" href="fonts/caveatbrush.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/HostGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/docs.css">
+<link rel="stylesheet" href="css/notebook.css">
 </head>
 <body class="dp">
 <a class="skip" href="#text">Skip to the text</a>
-<header class="nav"><a class="brand" href="/" aria-label="Bitswarm"><img src="img/mark.svg" alt="" width="34" height="34">Bitswarm</a><button class="addr" type="button" data-ca="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump" title="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump"><b>CA</b><span class="mono">HUx3eA…G4pjpump</span><i aria-live="polite">Copy</i></button><nav><a class="far" href="/#swarms">Swarms</a><a class="far" href="/#odds">Odds</a><a href="/docs" aria-current="page">Protocol</a></nav><a class="block small" href="/launch">Launch a swarm</a></header>
+<header class="nav"><a class="brand" href="/" aria-label="Kabutoshi"><img src="img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><button class="addr" type="button" data-contract disabled title="Contract address to be announced"><b>CA</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><nav id="routes"><a class="far" href="/#swarms">Swarms</a><a class="far" href="/#odds">Odds</a><a href="/docs" aria-current="page">Protocol</a></nav><a class="social" role="link" aria-disabled="true" title="X account to be announced" aria-label="X account to be announced"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817-5.967 6.817H1.68l7.73-8.835L1.254 2.25h6.826l4.713 6.231zM17.083 19.77h1.833L7.084 4.126H5.117z"/></svg></a><a class="block small" href="/launch">Launch<span> a swarm</span></a><button class="menukey" type="button" aria-label="Toggle navigation" aria-controls="routes" aria-expanded="false"><svg width="23" height="22" viewBox="0 0 23 22" aria-hidden="true"><path d="M2 5L20 4M3 11H21M2 17L19 18" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg></button></header>
 <div class="book">
   <nav class="toc" aria-label="On this page"><a href="#short">In short</a><a href="#launch">The launch</a><a href="#block">The block</a><a href="#field">The field</a><a href="#hash">The hash</a><a href="#shares">Shares and work</a><a href="#found">A block is found</a><a href="#machine">Your machine</a><a href="#odds">The odds</a><a href="#api">The API</a><a href="#know">Good to know</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a></nav>
   <main id="text" class="text">
-    <h1>How a swarm mines Bitcoin, byte by byte.</h1>
+    <span class="chapter">Protocol notebook</span><h1>How a swarm mines Bitcoin, byte by byte.</h1>
 
-    <section id="short"><h2>In short</h2>
+    <aside class="notice">This guide describes the protocol. The current preview uses recorded data and does not submit work or transactions.</aside><section id="short"><h2>In short</h2>
       <p>A swarm is a pump.fun coin with a Bitcoin address. Its page builds real candidate blocks on top of the newest block of the chain, and the first transaction of every one of them pays that address. Whoever opens the page can release beetles: the browser then hashes these blocks on its graphics card.</p>
       <p>Most hashes are worth nothing. The rare good ones go to the server as proof of the work that was done. It rebuilds the block from scratch, hashes it again and writes the work down for the swarm. When a hash is good enough for the Bitcoin network itself, the finished block goes out to its nodes.</p></section>
 
@@ -45,7 +46,7 @@
         <tr><td>4</td><td>Version</td><td>2</td></tr>
         <tr><td>37</td><td>Input</td><td>One input that spends nothing: 32 zero bytes and <code>ffffffff</code></td></tr>
         <tr><td>1 + 4</td><td>Height</td><td>The number of the block, as BIP 34 asks for</td></tr>
-        <tr><td>up to 29</td><td>Tag</td><td><code>/bitswarm/&lt;id of the swarm&gt;/&lt;k&gt;/</code>, where k is the number of zeros a share needs</td></tr>
+        <tr><td>up to 30</td><td>Tag</td><td><code>/kabutoshi/&lt;id of the swarm&gt;/&lt;k&gt;/</code>, where k is the number of zeros a share needs</td></tr>
         <tr><td>1 + 8</td><td>Beetle</td><td>The number of the browser that digs</td></tr>
         <tr><td>4</td><td>Field</td><td>A counter. It goes up by one for every new field</td></tr>
         <tr><td>4</td><td>Sequence</td><td><code>feffffff</code></td></tr>
@@ -106,7 +107,7 @@
       <pre id="proof" class="mono" tabindex="0">python -c "import hashlib as h; b=bytes.fromhex('&lt;header&gt;'); print(h.sha256(h.sha256(b).digest()).digest()[::-1].hex())"</pre></section>
 
     <section id="know"><h2>Good to know</h2>
-      <ul><li>The reward of a block goes to the Bitcoin address of the swarm and to nobody else. What its owner does with it is up to them.</li><li>Holding the coin gives no right to the reward. The price of the coin depends on the people who trade it.</li><li>One browser will most likely never find a block. Release your beetles because you like the idea.</li><li>If the server cannot be reached, the beetles go on digging and the shares wait. When a new block arrives on the chain, shares for the old one no longer count.</li><li>Bitswarm is independent of pump.fun, of Bitcoin explorers and of every mining pool.</li></ul></section>
+      <ul><li>The reward of a block goes to the Bitcoin address of the swarm and to nobody else. What its owner does with it is up to them.</li><li>Holding the coin gives no right to the reward. The price of the coin depends on the people who trade it.</li><li>One browser will most likely never find a block. Release your beetles because you like the idea.</li><li>If the server cannot be reached, the beetles go on digging and the shares wait. When a new block arrives on the chain, shares for the old one no longer count.</li><li>Kabutoshi is independent of pump.fun, of Bitcoin explorers and of every mining pool.</li></ul></section>
 
     <section id="privacy"><h2>Privacy</h2>
       <p>There are no accounts, no cookies, no analytics and no scripts of others on these pages.</p>
@@ -114,12 +115,12 @@
       <p>To forget your beetle, clear the data of this site in your browser. The next visit starts with a new number.</p></section>
 
     <section id="terms"><h2>Terms</h2>
-      <p>Bitswarm is software that you use as it is, without a guarantee that it works at all times or that a swarm ever finds a block. You decide what you launch, you sign it with your own wallet, and you are responsible for the name, the text and the picture you use. Launch only what you have the right to use and what the law allows where you live.</p>
+      <p>Kabutoshi is software that you use as it is, without a guarantee that it works at all times or that a swarm ever finds a block. You decide what you launch, you sign it with your own wallet, and you are responsible for the name, the text and the picture you use. Launch only what you have the right to use and what the law allows where you live.</p>
       <p>Coins can lose all of their value. Nothing on these pages is advice to buy or to sell. We may take the page of a swarm off this site if it breaks the law or harms somebody. The coin itself lives on Solana, and nobody here can stop or change it.</p></section>
     <p class="end"><a class="block" href="/launch">Launch a swarm</a><a class="block white" href="/#release">Release the beetles</a></p>
   </main>
 </div>
-<footer class="foot"><a class="brand" href="/"><img src="img/mark.svg" alt="" width="34" height="34">Bitswarm</a><a href="/#swarms">Swarms</a><a href="/launch">Launch</a><a href="/docs" aria-current="page">Protocol</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><button class="addr full" type="button" data-ca="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump" title="HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump"><b>Contract address</b><span class="mono">HUx3eAE7hFahE6T5rPWDXLcpCBDRVsB6kFM2G4pjpump</span><i aria-live="polite">Copy</i></button><p>Coins are launched on pump.fun with the wallet of their creator. Bitswarm holds no keys and no money. The block data comes from public Bitcoin explorers.</p></footer>
+<footer class="foot"><a class="brand" href="/"><img src="img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><a href="/#swarms">Swarms</a><a href="/launch">Launch</a><a href="/docs" aria-current="page">Protocol</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a><button class="addr full" type="button" data-contract disabled title="Contract address to be announced"><b>Contract address</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><p>Coins are launched on pump.fun with the wallet of their creator. Kabutoshi holds no keys and no money. The block data comes from public Bitcoin explorers.</p></footer>
 <script type="module" src="js/ca.js"></script>
 <script type="module" src="js/docs.js"></script>
 </body>
