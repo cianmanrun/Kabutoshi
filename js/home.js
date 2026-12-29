@@ -12,7 +12,7 @@ let world = null, draft = null, tip = null, rec = null, recMap = null, tops = []
 /** The zeros a hash needs at the front to be under the target whatever comes after them. */
 const needOf = (bits) => 256 - targetOf(bits).toString(2).length + 1;
 /** The line stands there from the first moment, so the ground leaves it a place, and it is shown when the chain has answered. */
-function sayFacts() { if (R.live) return; const b = (s) => el('b', {}, s), n = tip?.next, small = innerWidth < 901; facts.classList.toggle('wait', !tip); facts.firstElementChild.replaceChildren('Snapshot · Block ', b(count(n ? n.height : 982077)), innerWidth < 600 ? el('br') : ' ', ' / ', b((n ? needOf(n.bits) : 79) + ' zeros'), small ? '' : ' at the front. Previous block ', ...(small ? [] : [b(tip ? span(1798508214880 / 1000 - tip.time) : '10 minutes'), ' earlier.'])); }
+function sayFacts() { if (R.live) return; const b = (s) => el('b', {}, s), n = tip?.next, small = innerWidth < 901; facts.classList.toggle('wait', !tip); facts.firstElementChild.replaceChildren('Snapshot · Block ', b(count(n ? n.height : 982077)), innerWidth < 600 ? el('br') : ' · ', b((n ? needOf(n.bits) : 79) + (small ? ' leading zeros' : ' zeros')), small ? '' : ' at the front. Previous block ', ...(small ? [] : [b(tip ? span(1798508214880 / 1000 - tip.time) : '10 minutes'), ' earlier.'])); }
 async function chain() { try { tip = await readTip(); } catch { return; } sayFacts(); $('#need').textContent = `With ${needOf(tip.next.bits)} zeros the same hash is a block.`; const l = tip.blocks[0]; $('#blockof').textContent = `This is the hash of block ${count(l.height)}, found ${span(1798508214880 / 1000 - l.time)} before the snapshot. It took the whole network about ${big(workOf(l.bits))} hashes.`; odds(); }
 const lastHash = () => tip?.blocks[0]?.hash || rec?.hash;
 
@@ -34,7 +34,6 @@ function go(i, first) {
 function shareNow() { const l = R.dig?.shares.filter((s) => s.state === 'counted') || [], b = l.reduce((m, s) => (!m || s.zeros > m.zeros ? s : m), null); $('#shareof').textContent = b ? `This one is yours: ${b.zeros} zeros at the front, checked by the server and written down as ${workText(b.work)} hashes.` : 'This one starts with 37 zeros. A single graphics card found it while we tested this page, and on average it takes 137 billion hashes to see one.'; return b || PROOF; }
 
 function frame(dt, t) {
-  if (scrollY === 0 && !R.live && world.name === 'hero') return;
   const i = where(), k = keyOf(i); if (k !== want) { want = k; wantAt = t; } if (want !== now && t - wantAt > 110) go(i); world.slide = Math.min(scrollY, vh * 1.4); for (let left = dt; left > 1e-5; left -= 1 / 60) world.step(Math.min(left, 1 / 60)); R.flush(); world.draw(); if (inkOn) drawInk();
 }
 /** The drawing over the scene. */
@@ -74,7 +73,7 @@ people.addEventListener('input', odds); $$('.kinds button').forEach((b) => b.add
 // ---------- start ----------
 chain(); list(); setInterval(() => { if (!document.hidden) chain(); }, 20_000); setInterval(() => { if (!document.hidden) list(); }, 30_000);
 (async () => {
-  const [map, info] = await Promise.all([fetch('data/field.bin').then((r) => r.arrayBuffer()), load('data/field.json'), document.fonts.load('600 40px "Paper Mono"', '0123456789abcdef'), document.fonts.load('600 40px "Mozilla Headline"'), document.fonts.load('400 18px "Host Grotesk"')]); recMap = new Uint8Array(map); rec = info;
+  const [map, info] = await Promise.all([fetch('data/field.bin').then((r) => r.arrayBuffer()), load('data/field.json'), document.fonts.load('600 40px "Paper Mono"', '0123456789abcdef'), document.fonts.load('400 40px Brush'), document.fonts.load('400 18px "Host Grotesk"')]); recMap = new Uint8Array(map); rec = info;
   const w = new World(gl, { swarm: 80 }); if (!w.ok) { document.body.classList.add('flat'); return; } await w.init(); world = w; draft = new Draft(ink.getContext('2d'), { u: 1 }); world.map = recMap; R.world = world; world.known = R.known(recMap); world.ask = (i) => R.ask(i, recMap); world.onRenew = R.renewed; measure(); let size = [innerWidth, innerHeight]; new ResizeObserver(() => { if (size[0] === innerWidth && Math.abs(size[1] - innerHeight) < 130 && size[0] < 900) return; size = [innerWidth, innerHeight]; measure(); }).observe(document.documentElement); addEventListener('resize', () => { if (innerWidth >= 900 || size[0] !== innerWidth) { size = [innerWidth, innerHeight]; measure(); } });
   if (scene.clientWidth < 641) { const open = world.open; world.open = (part) => open.call(world, part * .3); world.heroN = 5; } // on a phone there is little land below the letters: fewer beetles, and most of it is whole when the page opens
   const i = where(); world.slide = Math.min(scrollY, vh * 1.4); want = keyOf(i); go(i, true); if (still) { for (let k = 0; k < 360; k++) world.step(1 / 60); world.resting = true; } world.step(1 / 120); world.draw(); gl.classList.add('on'); const c = clock(frame, world.stage); new IntersectionObserver(([e]) => c.run(e.isIntersecting)).observe(stageBox); window.__world = world; document.body.dataset.ready = '1';
