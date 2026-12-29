@@ -1,84 +1,124 @@
-// The beetle of Kabutoshi, made of voxels. One unit = one voxel. x right, y forward (the head looks to +y), z up, z = 0 is the ground it stands on.
-// Everything that moves is a part of its own; kit/stage.js moves the parts in the vertex shader, so a thousand beetles cost as little as one.
+// The visual parts share the same hinge IDs in all scenes.
 export const PART = { body: 0, elyL: 1, elyR: 2, wingL: 3, wingR: 4, antL: 5, antR: 6, leg: 8 }; // leg i (0..5) segment s (0..2): 8 + i * 3 + s
 export const COL = { black: 0, white: 1, orange: 2, inner: 3, membrane: 4, vein: 5, shell: 6, belly: 7, eye: 8 };
 
-// The body from above, right half, column 0 is the middle line. k black rim, w white, . nothing. First row = front.
-const HORN = ['.32...01.', '3210.0123', '210432101', '.0432104.', '..32104..', '...104...', '...043...'];
-const HEAD = ['kkkk', 'kkkkk', 'kkkkkk', 'kkkkkk', 'kkkkkkk'];
-const THORAX = ['kkkkkkkkk', 'kkkkkkkkkk', 'wwwwwwwkkk', 'wwwwwwwwkk', 'wwwwwwwwkk', 'wwwwwwwwkk', 'kkkkkkkkkk'];
-const SHELL = ['kkkkkkkkkkk', 'wwwwwwwwkkk', 'wwwwwwwwwkkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwwkk', 'wwwwwwwwwkkk', 'wwwwwwwwwkk', 'wwwwwwwwkkk', 'wwwwwwwkkk', 'wwwwwwkkk', 'wwwwkkkk', 'kkkkkkk', 'kkkk'];
 export const SHELL_W = 21, SHELL_H = 20;            // the pattern of a shell: SHELL_W wide (middle column 10), SHELL_H rows, row 0 = front
-const SHELL_Y = 0, THORAX_Y = SHELL_Y + THORAX.length, HEAD_Y = THORAX_Y + HEAD.length;  // y of the front edge of each block of rows
 /** The sign on the shell of the house beetle. */
 export const SIGN = ['..##.##....', '..##.##....', '########...', '#########..', '..##...###.', '..##...###.', '..##...##..', '..######...', '..#######..', '..##...###.', '..##....###', '..##...####', '##########.', '#########..', '..##.##....', '..##.##....'];
 const SIGN_X = 5, SIGN_Y = 1;
 
-const inside = (rows, x, y) => { const r = rows[y]; return r ? r[Math.abs(x)] || '.' : '.'; };
-/** Height of the white dome: three steps at the rim, flat where the sign is. */
-function dome(x, y) { let m = 9; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { if (inside(SHELL, x + i, y + j) !== 'w') m = Math.min(m, Math.hypot(i, j)); } return m <= 1 ? 7 : m <= 2.3 ? 8 : 9; }
-
-// ---------- voxels -> quads ----------
-/** cells: Map 'x,y,z' -> colour. Faces that touch another voxel of the same part are left out; equal neighbours without any shade are merged. */
-function meshOf(cells, part, out, { skipBottom = false, ox = 0, oy = 0, oz = 0 } = {}) {
-  const has = (x, y, z) => cells.has(x + ',' + y + ',' + z), F = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
-  for (const [n, u, v] of F) {
-    if (skipBottom && n[2] < 0) continue; const planes = new Map();
-    for (const [k, c] of cells) {
-      const [x, y, z] = k.split(',').map(Number); if (has(x + n[0], y + n[1], z + n[2])) continue;
-      const at = (a, b) => (has(x + n[0] + a * u[0] + b * v[0], y + n[1] + a * u[1] + b * v[1], z + n[2] + a * u[2] + b * v[2]) ? 1 : 0), ao = (a, b) => { const s1 = at(a, 0), s2 = at(0, b); return s1 && s2 ? 0 : 3 - s1 - s2 - at(a, b); };
-      const A = [ao(-1, -1), ao(1, -1), ao(1, 1), ao(-1, 1)], d = x * n[0] + y * n[1] + z * n[2], pu = x * u[0] + y * u[1] + z * u[2], pv = x * v[0] + y * v[1] + z * v[2];
-      if (!planes.has(d)) planes.set(d, new Map()); planes.get(d).set(pu + ',' + pv, { pu, pv, c, A, key: A.every((q) => q === A[0]) ? c + ':' + A[0] : '' });
-    }
-    for (const [d, m] of planes) {
-      const used = new Set(), list = [...m.values()].sort((a, b) => a.pv - b.pv || a.pu - b.pu);
-      for (const f of list) {
-        if (used.has(f)) continue; let w = 1, h = 1; const get = (i, j) => m.get((f.pu + i) + ',' + (f.pv + j)), same = (g) => g && !used.has(g) && g.key === f.key;
-        if (f.key) { while (same(get(w, 0))) w++; grow: for (;;) { for (let i = 0; i < w; i++) if (!same(get(i, h))) break grow; h++; } }
-        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) used.add(get(i, j));
-        const base = (n[0] + n[1] + n[2] > 0 ? d + 1 : -d), p = (a, b) => [0, 1, 2].map((q) => Math.abs(n[q]) * base + u[q] * (f.pu + a) + v[q] * (f.pv + b));
-        const P = [p(0, 0), p(w, 0), p(w, h), p(0, h)], flip = f.A[0] + f.A[2] < f.A[1] + f.A[3], b0 = out.v.length / 9;
-        P.forEach((q, i) => out.v.push(q[0] + ox, q[1] + oy, q[2] + oz, n[0], n[1], n[2], part, f.c, f.A[i] / 3)); out.i.push(...(flip ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3]).map((q) => q + b0));
+// Kabutoshi's pen contours. Each strip is attached to the existing articulated
+// rig, so gait, takeoff, shell hinges, flight and per-beetle timing stay intact.
+export function buildBug() {
+  const solids = { v: [], i: [] }, gauze = { v: [], i: [] };
+  const { body, elyL, elyR, wingL, wingR, antL, antR, leg } = PART;
+  const ink = COL.black, ivory = COL.eye, tau = 2 * Math.PI;
+  function point(dst, p, n, joint, color) {
+    const index = dst.v.length / 9;
+    dst.v.push(...p, ...n, joint, color, 1);
+    return index;
+  }
+  // Joined contours, wound outwards. Small asymmetries stay fixed on the model.
+  function contour(dst, joint, color, count, rings, sample) {
+    const start = dst.v.length / 9;
+    for (let r = 0; r <= rings; r++) {
+      for (let i = 0; i < count; i++) {
+        const [p,n] = sample(r / rings, tau * i / count);
+        point(dst, p, n, joint, color);
+        if (r === rings) continue;
+        const a = start + r * count + i, b = start + r * count + (i + 1) % count;
+        dst.i.push(a,b,a+count,b,b+count,a+count);
       }
     }
   }
-}
-const put = (m, x, y, z, c) => m.set(x + ',' + y + ',' + z, c);
-
-/** The whole beetle: { v: Float32Array (x y z, nx ny nz, part, colour, shade), i: Uint32Array, wing: { v, i } }. */
-export function buildBug() {
-  const out = { v: [], i: [] }, wing = { v: [], i: [] }, body = new Map(), L = new Map(), R = new Map();
-  // the black body: a rim around the shell and the thorax, the belly under the wings
-  for (let y = 0; y < SHELL.length; y++) for (let x = -12; x <= 12; x++) { const c = inside(SHELL, x, y); if (c === '.') continue; const edge = c === 'k', Y = SHELL_Y - 1 - y;
-    for (let z = 3; z < (edge ? 6 : 5); z++) put(body, x, Y, z, COL.black); if (!edge) put(body, x, Y, 5, COL.black);
-    if (y === 0) put(body, x, Y, 6, COL.black);
-    if (!edge && y > 0) { const h = dome(x, y), side = x < 0 ? L : x > 0 ? R : null, sides = side ? [side] : [R]; for (const s of sides) { put(s, x, Y, h - 1, COL.shell); if (h - 2 >= 6) put(s, x, Y, h - 2, COL.shell); } 
-    if (y <= 15 && Math.abs(x) <= 7 && x % 2 !== 0 && y % 2 === 1) put(body, x, Y, 5, COL.belly); } }
-  for (let y = 0; y < THORAX.length; y++) for (let x = -10; x <= 10; x++) { const c = inside(THORAX, x, y); if (c === '.') continue; const Y = THORAX_Y - 1 - y; for (let z = 3; z < 7; z++) put(body, x, Y, z, COL.black);
-    if (c === 'w') { put(body, x, Y, 7, COL.white); const deep = [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => inside(THORAX, x + a, y + b) === 'w'); if (deep) put(body, x, Y, 8, COL.white); } }
-  for (let y = 0; y < HEAD.length; y++) for (let x = -7; x <= 7; x++) { const c = inside(HEAD, x, y); if (c === '.') continue; const Y = HEAD_Y - 1 - y; for (let z = 3; z < 6 + (y > 0 && Math.abs(x) < 6 ? 1 : 0); z++) put(body, x, Y, z, COL.black); }
-  // Twin branching tips. The same rows also paint the flat portrait.
-  HORN.forEach((line, row) => {
-    [...line].forEach((value, col) => {
-      if (value === '.') return;
-      const y = HEAD_Y + 4 - row;
-      for (let z = 6; z < 9; z++) put(body, col - 4, y, z, 9 + Number(value));
+  function oval(joint, color, x,y,z, w,h,d, count=12, rings=5, lean=0) {
+    contour(solids,joint,color,count,rings,(t,a)=>{
+      const l = Math.PI * (t-.5), u = Math.cos(l), k = Math.sin(l);
+      const j = 1 + .012*Math.sin(3*a+.2) + .009*Math.cos(5*a);
+      const b = Math.cos(a)*u, c = Math.sin(a)*u;
+      return [[x + w*b*j + lean*c, y + h*c*j, z + d*k], [b/w,c/h,k/d]];
     });
-  });
-  for (const x of [-3, 3]) put(body, x, HEAD_Y - 3, 7, COL.eye);
-  meshOf(body, PART.body, out, { ox: -.5 });
-  // the two halves of the shell turn around their front inner corner
-  meshOf(L, PART.elyL, out, { ox: -.5 }); meshOf(R, PART.elyR, out, { ox: -.5 });
-  // feelers with the head of a pickaxe: x along the shaft
-  for (const s of [0, 1]) { const a = new Map(), sx = s ? 1 : -1; for (let i = 0; i < 6; i++) put(a, 0, i, 0, COL.black); for (const [x, y] of [[-3, 5], [-2, 6], [-1, 6], [0, 6], [1, 6], [2, 5], [3, 4], [-1, 5], [1, 5]]) put(a, x * sx, y, 0, COL.black); meshOf(a, PART.antL + s, out, { ox: -.5, oz: -.5 }); }
-  // legs: boxes, x along the segment from 0 to 1, stretched between the joints
-  const box = (part, y0, y1, z0, z1) => { const b0 = () => out.v.length / 9, q = (P, n) => { const b = b0(); P.forEach((p) => out.v.push(...p, ...n, part, COL.black, 1)); out.i.push(b, b + 1, b + 2, b, b + 2, b + 3); };
-    q([[0, y0, z1], [1, y0, z1], [1, y1, z1], [0, y1, z1]], [0, 0, 1]); q([[0, y1, z0], [1, y1, z0], [1, y0, z0], [0, y0, z0]], [0, 0, -1]); q([[0, y0, z0], [1, y0, z0], [1, y0, z1], [0, y0, z1]], [0, -1, 0]); q([[1, y1, z0], [0, y1, z0], [0, y1, z1], [1, y1, z1]], [0, 1, 0]); q([[1, y0, z0], [1, y1, z0], [1, y1, z1], [1, y0, z1]], [1, 0, 0]); q([[0, y1, z0], [0, y0, z0], [0, y0, z1], [0, y1, z1]], [-1, 0, 0]); };
-  for (let i = 0; i < 6; i++) { box(PART.leg + i * 3, -1.1, 1.1, -1.1, 1.1); box(PART.leg + i * 3 + 1, -.85, .85, -.85, .85); box(PART.leg + i * 3 + 2, -.75, .75, -.5, .6); }
-  // the flying wings: one voxel thick, x outwards from the hinge, y forward
-  const W = ['......vvvvvvvvvvvvvvvvvvvv......', '...vvvmmmmmmmmmmmmmmmmmmmmvvv...', '.vvmmmmvmmmmmmvmmmmmmmvmmmmmmvv.', 'vvmmmmmmvmmmmmmvmmmmmmmvmmmmmmmv', 'vmmmmmmmmvvvvvvvvvvvvvvvvvmmmmmv', 'vvvmmmmmmmmvmmmmmvmmmmmmvmmmmvv.', '...vvvmmmmmmvmmmmmvmmmmmvmmvv...', '......vvvvmmmvmmmmvmmmvvvvv.....', '..........vvvvvvvvvvvvv.........'];
-  for (const s of [0, 1]) { const a = new Map(); W.forEach((r, j) => [...r].forEach((c, i) => { if (c !== '.') put(a, s ? i : -i - 1, 2 - j, 0, c === 'v' ? COL.vein : COL.membrane); })); meshOf(a, PART.wingL + s, wing, {}); }
-  const pack = (o) => ({ v: new Float32Array(o.v), i: new Uint32Array(o.i) }); return { ...pack(out), wing: pack(wing) };
+  }
+  // A flat brush stroke swept between points of varying width.
+  function stroke(joint, color, path) {
+    const base = solids.v.length/9;
+    path.forEach(([x,y,z,width],i)=>{
+      const prev = path[Math.max(i-1,0)], next = path[Math.min(i+1,path.length-1)];
+      const a = Math.atan2(next[1]-prev[1],next[0]-prev[0]);
+      for (const s of [-1,1]) point(solids,[x-s*width*Math.sin(a),y+s*width*Math.cos(a),z],[0,0,1],joint,color);
+      if(i) {
+        const k = base + i*2 - 2;
+        solids.i.push(k,k+2,k+1,k+1,k+2,k+3,k+1,k+2,k,k+3,k+2,k+1);
+      }
+    });
+  }
+  // Underwing and the 8 x 8 register in the close-up.
+  oval(body,ink,0,-8.65,4.1,11.82,11.54,1.1,28,6);
+  const register = [[-8,-16],[8,-16],[8,0],[-8,0]].map(([x,y])=>point(solids,[x,y,5.35],[0,0,1],body,COL.belly));
+  solids.i.push(register[0],register[1],register[2],register[0],register[2],register[3]);
+  // Each curved cover has a separate pivot and a thin, inked underside.
+  for (const s of [-1,1]) {
+    const joint = s<0 ? elyL : elyR;
+    const center = point(solids,[0,-9.4,9],[0,0,1],joint,COL.shell);
+    const back = point(solids,[0,-9.4,5.9],[0,0,-1],joint,ink);
+    const count=22;
+    const coords = (i,r) => {
+      const a = (s<0 ? .5 : -.5) * Math.PI + Math.PI*i/count;
+      const u=Math.cos(a),v=Math.sin(a), j=r*(1+.011*Math.sin(5*a)+.007*Math.sin(11*a));
+      return [12.35*j*u*(1+.095*v),-9.4+11.3*j*v];
+    };
+    const row = (r,z,c)=>Array.from({length:count+1},(_,i)=>{
+      const [x,y] = coords(i,r);
+      return point(solids,[x,y,z],[x*.045,(y+9.4)*.044,1],joint,c);
+    });
+    const mid=row(.78,8.18,COL.shell),edge=row(1,6.25,COL.shell),base=row(1,6.24,ink);
+    for(let i=0;i<count;i++) {
+      solids.i.push(center,mid[i],mid[i+1],mid[i],edge[i],edge[i+1],mid[i],edge[i+1],mid[i+1],back,base[i+1],base[i]);
+    }
+  }
+  oval(body,ink,0,3.2,5.35,10.8,4.6,2.35,26,6);
+  oval(body,ivory,0,5.95,7.06,8.7,1.72,1.08,24);
+  oval(body,ink,0,9.5,7.35,9.38,5.44,2.45,32,8,-.35);
+  for (const s of [-1,1]) {
+    oval(body,ivory,s*3.98,9.25-s*.1,9.65,.76,1.48,.52,12,4,-.1);
+    stroke(body,ivory,[[s*1.68,4.9,9,.84],[s*1.46,3.35,8.8,.06]]);
+    // Antenna tips have a hand-inked oval instead of a square cap.
+    const ant=s<0?antL:antR;
+    stroke(ant,ink,[[0,0,1,.53],[s*.88,2,1.2,.43],[s*2.15,4.2,1.35,.42],[s*3.97,6.85,1.4,.36]]);
+    oval(ant,ink,s*4,6.85,1.4,1.08,1.47,1.14,10,4,s*.4);
+    for (const [a,b] of [[0,1],[1,2]]) {
+      const x=s*(5+a*2.7);
+      stroke(body,ivory,[[x,3.08,8.16,.18],[x+s,2.29,8.22,.19],[s*(5+b*2.65),3.1,8.16,.14]]);
+    }
+  }
+  // Forked crayon horn. Use a shared local coordinate system for the two tips.
+  stroke(body,9,[[0,12.08,10.05,2.4],[.21,14.6,10.45,2.18],[.34,17.55,10.96,2.24]]);
+  for (const s of [-1,1]) {
+    stroke(body,9,[[.28,15.92,10.77,2.3],[s*2.38,17.68,11.24,2.22],[s*4.73,20.46+s*.35,11.86,2.19]]);
+    oval(body,9,s*4.73,20.46+s*.35,11.87,2.29,2.07,1.2,13,4,s*.14);
+  }
+  // Curved, tapered brush dabs on each of the original eighteen leg bones.
+  for(let i=0;i<18;i++){
+    const section=i%3, width=[1.16,.9,1.04][section];
+    contour(solids,leg+i,ink,7,5,(t,a)=>{
+      const x=[-.1,-.025,.29,.77,1.02,1.1][Math.round(t*5)];
+      const k=[.01,.93,1.06,.85,.67,.01][Math.round(t*5)]*width;
+      const curve=(i%2?-1:1)*.34*Math.sin(t*Math.PI);
+      return [[x,k*Math.cos(a)+curve,k*Math.sin(a)],[0,Math.cos(a),Math.sin(a)]];
+    });
+  }
+  // Translucent, single-surface wings with inked ribs in the fragment shader.
+  for (const s of [-1,1]) {
+    const joint=s<0?wingL:wingR;
+    const center=point(gauze,[s*16,-1.55,0],[0,0,1],joint,COL.membrane);
+    for(let i=0;i<32;i++){
+      const a=tau*i/32, u=Math.cos(a);
+      point(gauze,[s*(16+15.96*u),-1.55+5.16*Math.sin(a)*(1+.21*u),0],[0,0,1],joint,COL.membrane);
+      gauze.i.push(center,center+1+i,center+1+(i+1)%32);
+    }
+  }
+  const pack = o => ({v:new Float32Array(o.v),i:new Uint32Array(o.i)});
+  return {...pack(solids),wing:pack(gauze)};
 }
 
 // ---------- shells ----------
@@ -92,16 +132,4 @@ export function shellOf(hash) {
   for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) { let v = m[y][x]; if (kind === 1) v = m[y][x >> 2]; if (kind === 2) v = m[y >> 2][x]; if (kind === 0 && (x + y) % 2) v = 0; if (!v) continue;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const X = 1 + x * 2 + i, Y = 1 + y * 2 + j; if (X > 9 || Y >= SHELL_H) continue; for (const s of [-1, 1]) a[Y * SHELL_W + 10 + s * X] = v === 2 ? COL.orange : COL.black; } }
   for (let y = 0; y < SHELL_H; y++) a[y * SHELL_W + 10] = COL.black; return a;
-}
-
-/** The same beetle as flat pixels, for the logo: rows of k (black), w (white), o (orange), . (nothing). */
-export function flatBug(shell = houseShell()) {
-  const W = 19, rows = ['...KKKK', '......KK', '.....KKK', '....K..KK....KK', '...K....K...KK', '..KK........KK', 'KKKK.......KK', 'KKKKK......KK', 'KKKKK.....KKK', 'KKKKKK...KKK', 'KKKKKKKKKKK', 'KKKKKKKKKK', 'WWWWWWWKK', 'WWWWWWWWKK', 'WWWWWWWWKK', 'WWWWWWWWKK', 'KKKKKKKKKKK...KKK', 'KKKKKKKKKKKKKKKKK', 'WWWWWWWWKKKKKK', 'WWWWWWWWWKKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKK', 'WWWWWWWWWWKKKK', 'WWWWWWWWWWKKKKK', 'WWWWWWWWWWKK.KKK', 'WWWWWWWWWWKK..KK', 'WWWWWWWWWKKK..KKK', 'WWWWWWWWWKK....KK', 'WWWWWWWWKKK....KK', 'WWWWWWWKKK.....KK', 'WWWWWWKKK', 'WWWWKKKK', 'KKKKKKK', 'KKKK'];
-  return rows.map((r, y) => { const h = r.padEnd(W, '.').toLowerCase(); let s = [...h].slice(1).reverse().join('') + h; if (y >= 18) { const a = [...s]; for (let x = 0; x < SHELL_W; x++) { const i = W - 1 - 10 + x, v = shell[(y - 17) * SHELL_W + x]; if (a[i] === 'w' && y - 17 < SHELL_H) a[i] = v === COL.orange ? 'o' : v === COL.black ? 'k' : 'w'; } s = a.join(''); }
-    if (y < HORN.length) {
-      const a = [...s];
-      [...HORN[y]].forEach((value, col) => { if (value !== '.') a[W - 5 + col] = value; });
-      s = a.join('');
-    }
-    return s; });
 }

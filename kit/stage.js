@@ -1,4 +1,4 @@
-// The world of Kabutoshi on a canvas: a field of blocks, beetles and loose cubes, flat shaded, white on white, with soft light. WebGL2, no libraries.
+// The world of Kabutoshi on a canvas: a field of blocks, beetles and loose cubes, drawn with ink and crayon on paper. WebGL2, no libraries.
 // live: one pass per frame, soft shadows by filtering. film: many exact passes per frame (light, lens and time move a little in each), added up in linear light.
 // Units: one block of the field = 1. x right, y away from the viewer, z up. A beetle voxel is `scale` blocks.
 import { buildBug, houseShell, SHELL_W, SHELL_H, PART } from './bug.js';
@@ -65,33 +65,134 @@ const vs = (body, varyings, extra) => `${HEAD}${varyings.replace(/@/g, 'out')}\n
 void main() { vec3 w, n; place(w, n); vW = w; vN = n; vSS = sh(uSunM, w + n * uOff.x); vSK = sh(uSkyM, w + n * uOff.y); ${extra} gl_Position = uVP * vec4(w, 1.); }`.replace('out vec3 vW', 'uniform vec2 uOff; out vec3 vW');
 const depthVs = (body) => `${HEAD}${body}\nvoid main() { vec3 w, n; place(w, n); gl_Position = uVP * vec4(w, 1.); }`, depthFs = `${HEAD}void main() {}`, momentFs = `${HEAD}out vec4 o; void main() { float z = gl_FragCoord.z; vec2 d = vec2(dFdx(z), dFdy(z)); o = vec4(z, z * z + .25 * dot(d, d), 0., 0.); }`;
 
-const FS_BUG = `${HEAD}in vec3 vW, vN, vP, vLN; in vec4 vSS, vSK; in float vAO; flat in vec4 vI; flat in vec3 vK; out vec4 o; uniform sampler2D uShell; uniform float uWing, uGrid, uEngine;\n${FRAG_LIGHT}
-void main() { int c = int(vK.y + .5); vec3 col; float ao = mix(.62, 1., vAO); vec3 q = vP - vLN * .3 + vec3(.5, 0., 0.), an = abs(vLN);
-  if (c == 6) { ivec2 t = ivec2(int(floor(q.x)) + 10, -1 - int(floor(q.y))); int id = int(vI.x + .5); t = clamp(t, ivec2(0), ivec2(${SHELL_W - 1}, ${SHELL_H - 1})) + ivec2(id % 32, id / 32) * ivec2(${SHELL_W}, ${SHELL_H}); c = int(texelFetch(uShell, t, 0).r * 255. + .5); if (vLN.z < -.5) c = 3; }
-  col = c == 0 ? vec3(.066, .066, .07) : c == 1 ? vec3(1.) : c == 2 || c == 7 ? vec3(.969, .576, .102) : c == 3 ? vec3(.85, .855, .865) : c == 4 ? vec3(.97, .975, .985) : c == 5 ? vec3(.6, .61, .64) : vec3(1.);
-  // Kabutoshi's crayon horn, separate from each token's generated shell.
-  if (c >= 9) {
-    col = c == 9 ? vec3(1.,.19,.28) : c == 10 ? vec3(1.,.76,.06)
-        : c == 11 ? vec3(.12,.71,.96) : c == 12 ? vec3(.97,.31,.66) : vec3(.3,.83,.5);
-  }
-  if (c == 7 && uEngine >= 0.) { float k = floor((-floor(q.y) - 2.) * .5 + .01) * 8. + floor((floor(q.x) + 7.) * .5 + .01), d = uEngine - k; col = d < 0. ? vec3(.3, .185, .06) : mix(vec3(1.), col, clamp(d * .4, 0., 1.)); }
-  vec2 uv = fract(an.z > .5 ? q.xy : an.x > .5 ? q.yz : q.xz + vec2(0.)), px = fwidth(an.z > .5 ? q.xy : an.x > .5 ? q.yz : q.xz); float see = clamp(1.35 - 5. * max(px.x, px.y), 0., 1.) * uGrid, e = vK.x < 7.5 ? line(uv, max(px, vec2(1e-4)), .55) * see : 0.; col = c == 0 ? col + e * .085 : col * (1. - e * (c == 1 ? .1 : .13));
-  if (c == 0) col += (h21(floor(q.xy) + vI.w * 7.) - .5) * .022 * see + max(vN.z, 0.) * .02;
-  vec3 r = lit(col, normalize(vN), vW, vSS, vSK, ao); if (c == 0) r = max(r, col * .78); float al = uWing > 0. ? (c == 5 ? .6 : .36) * uWing : 1.; o = vec4(done(r, vI.y), al); if (uWing > 0.) o.rgb *= al; }`;
+const FS_BUG = `${HEAD}in vec3 vW, vN, vP, vLN; in vec4 vSS, vSK; in float vAO; flat in vec4 vI; flat in vec3 vK; out vec4 o; uniform sampler2D uShell; uniform float uWing, uEngine;\n${FRAG_LIGHT}
+// Paper tooth and pigment sit in model coordinates, never in a time-varying
+// noise layer. Average fine strokes at distance so small beetles don't flicker.
+float chalk(vec2 p, float footprint) {
+  float stroke = h21(floor(vec2(p.x+p.y*.48,p.y-p.x*.9)*vec2(1.45,6.)));
+  float fleck = h21(floor(p*8.));
+  float grain = (stroke-.5)*.19 + (fleck-.5)*.18 + smoothstep(.92,1.,fleck)*.23;
+  return grain * (1.-smoothstep(.13,.95,footprint));
+}
+float band(float v, float width, float aa) {
+  return 1.-smoothstep(width-aa,width+aa,abs(v));
+}
+// Hand-lettered Bitcoin mark, including two stems and different sized bowls.
+float letter(vec2 p, float aa){
+  p.x+=.16*p.y;
+  float spine = max(band(p.x+1.7,.91,aa)*band(p.y,4.6,aa),
+     band(abs(p.y)-4.27,.69,aa)*band(p.x+1.48,2.16,aa));
+  float stems = max(band(p.x+1.52,.44,aa),band(p.x-.1,.44,aa))*band(p.y,6.45,aa);
+  stems *= smoothstep(3.72-aa,3.72+aa,abs(p.y));
+  vec2 a=vec2((p.x-.13)*.79,p.y-2.08), b=vec2((p.x-.37)*.72,p.y+2.11);
+  float lobes = max(band(length(a)-2.1,.86,aa),band(length(b)-2.16,.88,aa));
+  return max(max(spine,stems),max(lobes*smoothstep(-1.1-aa,-1.1+aa,p.x),band(p.y,.77,aa)*band(p.x,1.27,aa)));
+}
+vec3 crayons(float x) {
+  vec3 cyan=vec3(.055,.64,.95), yellow=vec3(1.,.84,.08);
+  vec3 red=vec3(.98,.18,.25), pink=vec3(.99,.32,.68), green=vec3(.15,.78,.43);
+  float f=fract(x)*5.;
+  vec3 a = f<1.? cyan : f<2.? pink : f<3.? yellow : f<4.? red : green;
+  vec3 b = f<1.? pink : f<2.? yellow : f<3.? red : f<4.? green : cyan;
+  return mix(a,b,smoothstep(.65,1.,fract(f)));
+}
+void main() {
+  int c=int(vK.y+.5);
+  float aa=clamp(max(length(dFdx(vP.xy)),length(dFdy(vP.xy)))*.54,.03,1.4);
+  float grain=chalk(vP.xy+vP.zz*.16,aa);
+  vec2 pencil=vP.xy+.067*sin(vP.yx*3.1)+.045*sin(vP.xy*7.1+vP.yx);
+  vec3 ink=vec3(.065,.058,.057), paper=vec3(1.,.982,.886), gold=vec3(.99,.51,.035);
+  vec3 col=ink; float alpha=1.;
+  if (c==6) {
+    int id=int(vI.x+.5);
+    ivec2 origin=ivec2(id%32,id/32)*ivec2(21,20);
+    bool house=texelFetch(uShell,origin,0).r>.02;
+    vec2 p=pencil+vec2(0.,9.36);
+    float rim=length(p*vec2(.947,1.));
+    float fill=1.-smoothstep(9.37-aa,9.37+aa,rim);
+    if (house) {
+      // The two halves of the painted badge travel with their respective wings.
+      vec3 badge=mix(paper,gold,letter(p,aa));
+      badge=mix(badge,ink,.35*band(rim-8.3,.14,aa));
+      col=mix(ink,badge,fill);
+    } else {
+      ivec2 uv=ivec2(floor(vec2(p.x+10.5,10.-p.y)));
+      int mark=int(texelFetch(uShell,origin+clamp(uv,ivec2(0),ivec2(20,19)),0).r*255.+.5);
+      col=mix(ink,mark==2?gold:mark==1?paper:ink,fill);
+    }
+    col=mix(col,paper,.85*band(rim-10.34,.15,aa)*band(p.y+1.,3.,aa));
+  } else if (c==9) {
+    float slip=h21(floor(vP.xy*vec2(2.,4.)))-.5;
+    col=crayons((pencil.x-.78*pencil.y+grain*2.38+slip*.58)*.135);
+    col=mix(col,ink,.21*(1.-smoothstep(0.,.46,vLN.z)));
+  } else if (c==7) {
+    vec2 p=pencil+vec2(8.,16.);
+    float k=floor(p.y*.5)*8.+floor(p.x*.5);
+    float pad=max(abs(mod(p.x,2.)-1.),abs(mod(p.y,2.)-1.));
+    vec3 bulb=uEngine<0. ? gold : uEngine<k ? vec3(.32,.19,.05) : mix(paper,gold,clamp((uEngine-k)*.4,0.,1.));
+    col=mix(ink,bulb,1.-smoothstep(.69-aa,.69+aa,pad));
+  } else if(c==4) {
+    vec2 t=vec2((abs(pencil.x)-16.)/16.,(pencil.y+1.55)/5.16);
+    t.y/=1.+.21*t.x;
+    float border=smoothstep(.86-aa*.13,.92+aa*.13,length(t));
+    float ribs=max(band(t.y-.16*t.x,.045,aa*.17),band(abs(t.y)-abs(t.x+.48)*.66,.05,aa*.19));
+    float stroke=max(border,ribs);
+    col=mix(vec3(.79,.91,.96),ink,stroke);
+    alpha=uWing>0.?uWing*mix(.38,.85,stroke):1.;
+  } else if(c==8 || c==1) col=paper;
+  vec3 shaded=lit(col,normalize(vN),vW,vSS,vSK,vAO);
+  vec3 pigment=mix(col,shaded,.2);
+  pigment+=grain*(c==9?1.:.66);
+  o=vec4(done(clamp(pigment,0.,1.),vI.y)*alpha,alpha);
+}`;
 const FS_FIELD = `${HEAD}in vec3 vW, vN; in vec4 vSS, vSK; flat in ivec2 vCell; flat in vec4 vF; out vec4 o; uniform sampler2D uF; uniform vec2 uOrg; uniform float uSeam, uRough;\n${FRAG_LIGHT}
 float hAt(ivec2 c) { ivec2 s = textureSize(uF, 0); c = clamp(c, ivec2(0), s - 1); return texelFetch(uF, c, 0).r; }
-void main() { vec2 q = vW.xy - uOrg - vec2(vCell); float h = vF.r, ao = 1.;
-  if (uExact < .5) { if (vN.z > .5) { float s = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { if (i == 0 && j == 0) continue; float d = clamp(hAt(vCell + ivec2(i, j)) - h, 0., 2.5); if (d <= 0.) continue; vec2 e = vec2(i == 0 ? 0. : i < 0 ? q.x : 1. - q.x, j == 0 ? 0. : j < 0 ? q.y : 1. - q.y); float r = length(e); s += (i == 0 || j == 0 ? .34 : .16) * d * exp(-r * 2.1 / (.35 + .5 * d)); } ao = 1. / (1. + s); }
+void main() { vec2 q = vW.xy - uOrg - vec2(vCell); float h = vF.r, ao = 1., stepDist = 2.;
+  if (uExact < .5) { if (vN.z > .5) { float s = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { if (i == 0 && j == 0) continue; float delta = hAt(vCell + ivec2(i,j))-h;
+      if (abs(delta)>.18 && (i==0 || j==0)) {
+        vec2 nearEdge = mix(vec2(1.)-q, q, lessThan(ivec2(i,j),ivec2(0)));
+        stepDist = min(stepDist, i==0 ? nearEdge.y : nearEdge.x);
+      }
+      float d = clamp(delta,0.,2.5); if (d <= 0.) continue; vec2 e = vec2(i == 0 ? 0. : i < 0 ? q.x : 1. - q.x, j == 0 ? 0. : j < 0 ? q.y : 1. - q.y); float r = length(e); s += (i == 0 || j == 0 ? .34 : .16) * d * exp(-r * 2.1 / (.35 + .5 * d)); } ao = 1. / (1. + s); }
     else { float b = hAt(vCell + ivec2(vN.xy)); ao = 1. - .55 * exp(-max(vW.z - b, 0.) * 1.7); } }
-  float ore = clamp(vF.g, 0., 1.), v = vF.b * uRough; vec3 col = mix(vec3(1. - v * .045), vec3(.969, .576, .102) * (1. - v * .05), ore); if (vF.g > 1.) col = mix(col, vec3(.066, .066, .07), clamp(vF.g - 1., 0., 1.)); col *= 1. - .05 * clamp(-h, 0., 1.) * uRough;
-  vec2 uv = vN.z > .5 ? q : abs(vN.x) > .5 ? vec2(q.y, fract(h - vW.z)) : vec2(q.x, fract(h - vW.z)), px = fwidth(vN.z > .5 ? vW.xy : abs(vN.x) > .5 ? vW.yz : vW.xz); float see = clamp(1.25 - 3.2 * max(px.x, px.y), 0., 1.); col *= 1. - line(uv, max(px, vec2(1e-4)), .5) * see * uSeam;
-  o = vec4(done(lit(col, vN, vW, vSS, vSK, ao), max(farOff(vec2(vCell) + .5 + uOrg), 1. - vF.a)), 1.); }`;
+  float ore=clamp(vF.g,0.,1.);
+  vec3 col=vec3(1.-vF.b*uRough*.016);
+  vec2 uv = vN.z > .5 ? q : abs(vN.x) > .5 ? vec2(q.y, fract(h - vW.z)) : vec2(q.x, fract(h - vW.z)), px = fwidth(vN.z > .5 ? vW.xy : abs(vN.x) > .5 ? vW.yz : vW.xz); float see = clamp(1.25 - 3.2 * max(px.x, px.y), 0., 1.);
+  vec3 shaded = lit(col, vN, vW, vSS, vSK, ao);
+  vec3 paper=vec3(1.,.993,.965), lead=vec3(.145,.116,.096);
+  vec2 xy=vW.xy+vec2(.48,.8)*vW.z;
+  float fleck=h21(floor(xy*18.)), nib=h21(floor(vec2(xy.x+xy.y,xy.y)*vec2(9.,2.)));
+  float wax=(fleck-.5)*.18+(nib-.5)*.24;
+  float hatch=smoothstep(.46,.88,nib+fleck*.25);
+  float wear=clamp((1.-shaded.g)*1.55,0.,1.);
+  float scratch=sin((xy.x+xy.y*.84)*31.+.8*nib);
+  float ripple=sin(xy.x*4.+xy.y*6.)*.012+sin(xy.x*1.3-xy.y)*.024;
+  vec3 page=mix(paper,lead,.44*wear*(.48+.52*hatch)+.012*fleck);
+  if(vN.z<.5) page=mix(page,lead,.17+.13*hatch);
+  float vibrate=ripple+.018*sin(15.*(xy.x+xy.y))+.016*(fleck-.5);
+  vec2 sketch=fract(uv+vec2(vibrate,-vibrate));
+  float mark=line(sketch,max(px,vec2(.0001)),.83)*see;
+  float accent=clamp(vF.g-1.,0.,1.);
+  vec3 color=mix(vec3(1.,.69,.085)+wax+scratch*.08,lead,accent);
+  float pencilEdge=1.-smoothstep(.001,.105,stepDist+ripple+.03*(fleck-.5));
+  page=mix(page,lead,pencilEdge*see*.79);
+  page=mix(page,lead,clamp(-h*.4,0.,.18)*smoothstep(.16,.9,scratch)*see);
+  page=mix(page,lead,(vN.z<.5 ? .27 : .14*wear)*smoothstep(.28,.9,scratch)*see);
+  color=mix(color,lead,mark*.91);
+  page=mix(page,lead,mark*min(.2,uSeam*.68)*(.64+fleck*.36));
+  page=mix(page,color,ore);
+  o = vec4(done(clamp(page,0.,1.), max(farOff(vec2(vCell) + .5 + uOrg), 1. - vF.a)), 1.); }`;
 const FS_CUBE = `${HEAD}in vec3 vW, vN, vP, vLN; in vec4 vSS, vSK; flat in vec4 vI, vJ, vS; out vec4 o; uniform sampler2D uLabel; uniform float uSeam;\n${FRAG_LIGHT}
 vec3 tone(float k) { return k < 1. ? mix(vec3(1.), vec3(.969, .576, .102), k) : mix(vec3(.969, .576, .102), vec3(.066, .066, .07), k - 1.); }
 void main() { vec3 an = abs(vLN); vec2 uv = an.z > .5 ? vP.xy : an.x > .5 ? vP.yz : vP.xz, sz = an.z > .5 ? vS.xy : an.x > .5 ? vS.yz : vS.xz; vec3 col = tone(vI.x);
   if (vJ.z > .5) { vec2 px = fwidth(uv); float see = clamp(1.4 - 4. * max(px.x, px.y), 0., 1.); float e = line(uv, max(px, vec2(1e-5)), .8) * see; col = vI.x > 1.5 ? col + e * .1 : col * (1. - e * uSeam * 1.4); }
   if (vI.y > -.5 && (vLN.z > .5 || vLN.y < -.5 && vJ.w < .5)) { int id = int(vI.y + .5); vec2 t = uv; float m = min(sz.x, sz.y); t = (t - .5) * sz / m + .5; if (all(greaterThan(t, vec2(.02))) && all(lessThan(t, vec2(.98)))) { vec2 g = (vec2(id % 16, id / 16) + vec2(t.x, 1. - t.y)) / 16.; float a = textureGrad(uLabel, g, dFdx(t) / 16., dFdy(t) / 16.).a; vec3 k = vJ.y < .5 ? vec3(.066, .066, .07) : vJ.y < 1.5 ? vec3(1.) : vec3(.969, .576, .102); col = mix(col, k, a); } }
-  o = vec4(done(lit(col, normalize(vN), vW, vSS, vSK, .5 + .5 * smoothstep(-.6, 1., vN.z)), vJ.x), 1.); }`;
+  vec3 wash = lit(col,normalize(vN),vW,vSS,vSK,.5+.5*smoothstep(-.6,1.,vN.z));
+  vec2 nib=uv+.006*sin(uv.yx*39.);
+  float outline=line(clamp(nib,0.,1.),max(fwidth(uv),vec2(.0001)),1.05);
+  float pencil=h21(floor(vec2(uv.x+uv.y,uv.y)*sz*vec2(11.,3.)));
+  wash=mix(col,wash,.38)*(1.-.06*pencil)*vec3(1.,.991,.95);
+  o=vec4(done(mix(wash,vec3(.14,.12,.1),outline*.79),vJ.x),1.); }`;
 const FS_ADD = `${HEAD}in vec2 vT; out vec4 o; uniform sampler2D uA, uB; uniform float uMul, uKind; vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); } vec3 dis(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 0.), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 void main() { vec4 a = texture(uA, vT); if (uKind < .5) { vec4 b = texture(uB, vec2(vT.x, 1. - vT.y)); vec3 c = dis(a.rgb); o = vec4(lin(clamp(b.rgb + c * (1. - b.a), 0., 1.)) * uMul, uMul); } else o = vec4(dis(a.rgb * uMul), 1.); }`;
 const VS_FULL = `${HEAD}out vec2 vT; void main() { vec2 p = vec2(gl_VertexID == 1 ? 3. : -1., gl_VertexID == 2 ? 3. : -1.); vT = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
@@ -121,7 +222,7 @@ export function createStage(canvas, { film = false, shadow = film ? 4096 : 2048,
   const G = {}; const buf = (data, kind = gl.ARRAY_BUFFER, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, use); return b; };
   function vao(verts, stride, attrs, idx, inst, floats) { const v = gl.createVertexArray(); gl.bindVertexArray(v); buf(verts); attrs.forEach(([loc, size, off]) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride * 4, off * 4); }); if (inst) { gl.bindBuffer(gl.ARRAY_BUFFER, inst); for (let i = 0; i < floats / 4; i++) { gl.enableVertexAttribArray(3 + i); gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, floats * 4, i * 16); gl.vertexAttribDivisor(3 + i, 1); } } buf(idx, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); return v; }
   const cubeV = [], cubeI = []; [[[0, 0, 1], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[0, -1, 0], [0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[1, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]], [[-1, 0, 0], [0, 1, 0], [0, 0, 0], [0, 0, 1], [0, 1, 1]], [[0, 1, 0], [1, 1, 0], [0, 1, 0], [0, 1, 1], [1, 1, 1]], [[0, 0, -1], [0, 1, 0], [1, 1, 0], [1, 0, 0], [0, 0, 0]]].forEach(([n, ...P], k) => { P.forEach((p) => cubeV.push(...p, ...n)); cubeI.push(...[0, 1, 2, 0, 2, 3].map((q) => q + k * 4)); });
-  const bug = buildBug(), S = { bugs: new Float32Array(0), nBugs: 0, cubes: new Float32Array(0), nCubes: 0, fields: [] };
+  const housePattern = houseShell(), bug = buildBug(), S = { bugs: new Float32Array(0), nBugs: 0, cubes: new Float32Array(0), nCubes: 0, fields: [] };
   let W = 0, H = 0, fine = 1, lamps = null, bugI, cubeB, shellT, labelT, whiteT, sunT, skyT, sunF, skyF, sCmp, sNear, acc, sub, overT, bugCap = 0, cubeCap = 0;
   const tex = (w, h, inner, fmt, type, data, filt = gl.NEAREST) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inner, w, h, 0, fmt, type, data); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filt], [gl.TEXTURE_MAG_FILTER, filt], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
   function init() {
@@ -159,7 +260,7 @@ export function createStage(canvas, { film = false, shadow = film ? 4096 : 2048,
     const D = pass === 'depth', use = (n) => { const q = progs[n + (D ? 'D' : '')]; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, vp); if (!D && q.u.uExact) common(q.u, st); return q; };
     for (const f of S.fields) { if (f.hide || !f.tex) continue; const q = use('field'); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, f.tex); gl.uniform1i(q.u.uF, 0); const [x, y, w, h] = f.rect || [0, 0, f.w, f.h]; if (w <= 0 || h <= 0) continue; gl.uniform4i(q.u.uRect, x, y, w, h); gl.uniform2f(q.u.uOrg, f.x, f.y); gl.uniform1f(q.u.uBot, f.bottom ?? -4); if (!D) { gl.uniform1f(q.u.uSeam, f.seam ?? .1); gl.uniform1f(q.u.uRough, f.rough ?? 1); fade(q.u, f.fade); } gl.bindVertexArray(G.block); gl.drawElementsInstanced(gl.TRIANGLES, 30, gl.UNSIGNED_SHORT, 0, w * h); }
     if (S.nCubes) { const q = use('cube'); if (!D) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, labelT); gl.uniform1i(q.u.uLabel, 0); gl.uniform1f(q.u.uSeam, .1); } gl.bindVertexArray(G.cube); gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_SHORT, 0, S.nCubes); }
-    if (S.nBugs) { const q = use('bug'); gl.uniform1f(q.u.uTime, st.time); gl.uniform1f(q.u.uWingShift, st.wing || 0); if (!D) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shellT); gl.uniform1i(q.u.uShell, 0); gl.uniform1f(q.u.uWing, 0); gl.uniform1f(q.u.uGrid, st.grid ?? 1); gl.uniform1f(q.u.uEngine, st.engine ?? -1); } gl.bindVertexArray(G.bug); gl.drawElementsInstanced(gl.TRIANGLES, bug.i.length, gl.UNSIGNED_INT, 0, S.nBugs);
+    if (S.nBugs) { const q = use('bug'); gl.uniform1f(q.u.uTime, st.time); gl.uniform1f(q.u.uWingShift, st.wing || 0); if (!D) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shellT); gl.uniform1i(q.u.uShell, 0); gl.uniform1f(q.u.uWing, 0); gl.uniform1f(q.u.uEngine, st.engine ?? -1); } gl.bindVertexArray(G.bug); gl.drawElementsInstanced(gl.TRIANGLES, bug.i.length, gl.UNSIGNED_INT, 0, S.nBugs);
       const wings = () => { gl.disable(gl.CULL_FACE); gl.bindVertexArray(G.wing); gl.drawElementsInstanced(gl.TRIANGLES, bug.wing.i.length, gl.UNSIGNED_INT, 0, S.nBugs); gl.enable(gl.CULL_FACE); };
       if (film) { if (st.wingOn) wings(); } else if (!D) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (let k = 0; k < 3; k++) { gl.uniform1f(q.u.uWingShift, (st.wing || 0) + k * .11); gl.uniform1f(q.u.uWing, [.8, .55, .35][k]); wings(); } gl.depthMask(true); gl.disable(gl.BLEND); } }
   }
@@ -185,7 +286,11 @@ export function createStage(canvas, { film = false, shadow = film ? 4096 : 2048,
     /** live: the share of the points on a side that is really drawn, 1 = all. Below 1 the pictures of the shadows are smaller too. Sizes and places go on counting in whole ones. Without a number: what it is now. */
     fine(k) { if (k && k !== fine && !film) { if ((k < 1) !== (fine < 1)) { shadow *= k < 1 ? .5 : 2; lamps?.(); } fine = k; if (W) points(); } return fine; }, get w() { return W; }, get h() { return H; },
     /** The shell with number id (0 = the house beetle). */
-    shell(id, a) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shellT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, (id % 32) * SHELL_W, Math.floor(id / 32) * SHELL_H, SHELL_W, SHELL_H, gl.RED, gl.UNSIGNED_BYTE, a); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); },
+    shell(id, a) {
+      // Use the unused corner of the GPU texture to select the painted house badge.
+      // Never touch the stored or user-generated shell bytes.
+      if (housePattern.every((c,i)=>c===a[i])) { a=a.slice(); a[0]=255; }
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shellT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, (id % 32) * SHELL_W, Math.floor(id / 32) * SHELL_H, SHELL_W, SHELL_H, gl.RED, gl.UNSIGNED_BYTE, a); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); },
     /** A square canvas with 16 x 16 labels, written on the top and the front of cubes. */
     labels(c) { if (labelT && labelT !== whiteT) gl.deleteTexture(labelT); labelT = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, labelT); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 8); },
     /** { w, h, x, y, data: Float32Array(w * h * 4): height, ore (0 white, 1 orange, 2 black), unevenness, visible } */

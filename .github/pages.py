@@ -1,5 +1,7 @@
 """Stage the read-only frontend only, preserving both original trees in Git."""
 import json
+import os
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -11,6 +13,16 @@ files = json.loads((base / 'public-files.json').read_bytes())
 policy = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
           "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; "
           "form-action 'none'; object-src 'none'; base-uri 'none'")
+# Stamp the full renderer import graph together. An old mesh and a new shader
+# can use different material IDs even if both files load successfully.
+revision = os.environ.get('GITHUB_SHA', 'crayon1')[:12]
+module_path = re.compile(r"""((?:from\s+|src=|href=)["'](?:\.{1,2}/)*(?:(?:kit|js)/)?(?:home|launch|swarm|shell|world|flock|bug|stage)\.js)(?:\?v=[\w-]+)?(?=["'])""")
+
+
+def stamp(text):
+    return module_path.sub(lambda m: m[1] + '?v=' + revision, text)
+
+
 for rel in [*files, 'local.js']:
     path = (base / rel).resolve()
     assert path.is_file() and path.is_relative_to(base)
@@ -18,10 +30,12 @@ for rel in [*files, 'local.js']:
     dest = out / path.relative_to(base)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if path.suffix == '.html':
-        page = path.read_text(encoding='utf-8')
+        page = stamp(path.read_text(encoding='utf-8'))
         assert 'local.js' in page
         meta = f'<meta http-equiv="Content-Security-Policy" content="{policy}"><meta name="referrer" content="no-referrer">'
         dest.write_text(page.replace('<head>', '<head>\n'+meta, 1), encoding='utf-8')
+    elif rel.startswith(('kit/', 'js/')) and path.suffix == '.js':
+        dest.write_text(stamp(path.read_text(encoding='utf-8')), encoding='utf-8')
     elif rel == 'local.js':
         js = path.read_text(encoding='utf-8')
         # The archive's Python server used extensionless endpoints. Pages serves files.
