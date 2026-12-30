@@ -8,7 +8,19 @@ source /etc/os-release
 host=$1
 rev=$2
 [[ $rev =~ ^[0-9a-f]{40}$ && $host =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]
-ip -4 -o addr show | awk '{print $4}' | cut -d/ -f1 | grep -Fx "$host" >/dev/null || { echo "Wrong host"; exit 1; }
+# A NAT-backed guest may see only its provider-assigned private address.
+# Bind the session to the public host key pinned for this IP by the SSH client.
+pin=${3:-}
+if [[ -n $pin ]]; then
+  [[ $pin =~ ^SHA256:[A-Za-z0-9+/]{43}$ && -n ${SSH_CONNECTION:-} ]]
+  key=$(ssh-keygen -l -E sha256 -f /etc/ssh/ssh_host_ed25519_key.pub | awk '{print $2}')
+  [[ $key == "$pin" ]] || { echo "Server key mismatch"; exit 1; }
+  echo "ED25519 host identity confirmed"
+fi
+if ! ip -4 -o addr show | awk '{print $4}' | cut -d/ -f1 | grep -Fx "$host" >/dev/null; then
+  [[ -n $pin ]] || { echo "Guest IP differs. Require the independently pinned host fingerprint."; exit 1; }
+  echo "Guest IP differs. Confirming public routing using ACME HTTP-01."
+fi
 base=/opt/kabutoshi
 site=/etc/nginx/sites-enabled/kabutoshi
 cert=/etc/letsencrypt/live/kabutoshi-ip
@@ -24,8 +36,8 @@ exec 8>"$base/install.lock"
 flock -n 8
 export DEBIAN_FRONTEND=noninteractive
 echo "Preparing Ubuntu packages"
-apt-get -o Acquire::Retries=3 update -qq
-apt-get -y -qq -o Acquire::Retries=3 install ca-certificates curl nginx python3-venv git xz-utils libgomp1 >/dev/null
+apt-get -o DPkg::Lock::Timeout=120 -o Acquire::Retries=3 update -qq
+apt-get -y -qq -o DPkg::Lock::Timeout=120 -o Acquire::Retries=3 install ca-certificates curl nginx python3-venv git xz-utils libgomp1 >/dev/null
 id kabutoshi >/dev/null 2>&1 || useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin kabutoshi
 install -d -m 750 -o kabutoshi -g kabutoshi "$base/var"
 install -d -m 755 "$base/releases" "$base/downloads" "$base/acme"
@@ -47,7 +59,10 @@ if [[ ! -f "$release/.ready" ]]; then
   tmp=$(mktemp -d "$base/releases/build.XXXXXXXX")
   chmod 755 "$tmp"
   git -C "$tmp" init -q
-  git -C "$tmp" fetch --quiet --no-tags --depth=1 https://github.com/cianmanrun/Kabutoshi.git "$rev"
+  for attempt in 1 2 3; do
+    git -c http.version=HTTP/1.1 -C "$tmp" fetch --quiet --no-tags --depth=1 https://github.com/cianmanrun/Kabutoshi.git "$rev" && break
+    sleep 4
+  done
   git -C "$tmp" checkout --quiet --detach FETCH_HEAD
   [[ $(git -C "$tmp" rev-parse HEAD) == "$rev" ]]
   ln -s "$base/var" "$tmp/var"
