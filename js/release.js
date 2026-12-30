@@ -14,10 +14,17 @@ export function releaser({ button, swarm, name, words = ['Release the beetles', 
   function state() { if (dig.running) button.textContent = words[2]; else if (!waking) { button.textContent = words[0]; if (R.live) { R.live = false; if (R.world) R.world.resting = true; } } changed(R); }
   async function toggle() {
     if (dig?.running) { dig.stop(); return; } if (waking) return; waking = true; button.disabled = true; button.textContent = words[1];
-    const s = await swarm().catch(()=>null);
+    let s = await swarm().catch(()=>null);
     const config = await load('/api/config').catch(()=>({}));
-    const opt=await consent({...s,relay:config.relay,cloud:config.providers?.includes(s?.model)});
-    if(!opt||document.hidden){ waking = false; button.disabled = false; button.textContent = words[0]; return; } if(!dig){ dig = createDig(s); bar = dock(dig, { name: name || s.name }); dig.on('dug', heard); dig.on('chain', () => { if (R.live && onHero()) { fresh = true; R.world.renew(); } }); dig.on('state', state); dig.on('checked', checked); }
+    if(!config.relay&&config.transport&&config.transport==='p2p'){
+      const tip=await load('/api/tip').catch(()=>null);
+      if(tip?.relay){config.relay=true;config.personal=!config.house}
+    }
+    const opt=await consent({...s,personal:config.personal,relay:config.relay,cloud:config.providers?.includes(s?.model)});
+    if(!opt||document.hidden){ waking = false; button.disabled = false; button.textContent = words[0]; return; }
+    if(opt.personal)s=opt.personal;
+    if(dig&&(dig.swarm.id!==s.id||dig.swarm.btc!==s.btc))dig.setSwarm(s);
+    if(!dig){ dig = createDig(s); bar = dock(dig, { name: name || s.name }); dig.on('dug', heard); dig.on('chain', () => { if (R.live && onHero()) { fresh = true; R.world.renew(); } }); dig.on('state', state); dig.on('checked', checked); }
     bar.waking(); const w = R.world; if (w) { w.resting = false; if (onHero()) w.renew({ wait: true }); }
     try { await dig.start("light"); if(document.hidden){dig.stop();waking=false;button.disabled=false;button.textContent=words[0];return;} monitor(dig,opt,bar.box); } catch (e) { waking = false; button.disabled = false; button.textContent = words[0]; R.live = false; bar.failed(/Bitcoin/.test(e.message) ? 'The Bitcoin chain cannot be reached right now. Try again in a moment.' : 'The beetles could not start in this browser.'); R.world?.land(); return; }
     waking = false; button.disabled = false; R.live = true; fresh = true; R.world?.land();

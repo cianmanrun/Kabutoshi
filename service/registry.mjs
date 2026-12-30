@@ -42,5 +42,6 @@ export function verifyLaunch(tx,s,sig){
     p+=size;
   }
   check(data.subarray(p,p+32).equals(decode(s.owner)),'Creator mismatch');
+  check(Number.isSafeInteger(tx.blockTime)&&tx.blockTime>0,'Missing transaction time',409);
   return {sig,at:tx.blockTime*1000};
 }

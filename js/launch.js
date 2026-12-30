@@ -111,30 +111,43 @@ el('who').onclick = choose;
 /* ---------- the launch ---------- */
 const link = (t, h) => `<a href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`, pump = (m) => 'https://pump.fun/coin/' + m, scan = (s) => 'https://solscan.io/tx/' + s;
 function live(r, name, tick, btc) {
-  store(LS, LAST, { mint: r.mint, id: r.id, sig: r.sig, name, tick, at: Date.now() }); store(SS, KEEP, null); form.hidden = true; done.hidden = false; el('doneH').textContent = `${name} is live.`; el('doneSay').textContent = `It trades on pump.fun now, and its swarm digs for ${short(btc, 8)}. Open the page and release the first beetles.`; $('#ca b').textContent = r.mint; $('#ca i').textContent = 'Copy'; const page = `${location.origin}/s/${r.id}`;
+  const ticket={mint:r.mint,id:r.id,sig:r.sig,name,tick,btc,at:r.at||Date.now(),open:true};
+  store(LS,LAST,ticket);form.hidden=true;done.hidden=false;
+  el('doneH').textContent='Checking '+name;
+  for(const id of ['share','again','toSwarm','open'])el(id).hidden=true;
+  $('#ca b').textContent = r.mint; $('#ca i').textContent = 'Copy'; const page = `${location.origin}/s/${r.id}`;
   const track=async()=>{
-    for(let i=0;i<20;i++){
+    for(let i=0;i<60;i++){
       if(done.hidden || $('#ca b').textContent!==r.mint)return;
       try{
         const res=await fetch('/api/coins/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sig:r.sig})});
         const record=await res.json();
-        if(record.sig===r.sig && record.mint===r.mint){
+        if(done.hidden||$('#ca b').textContent!==r.mint)return;
+        if(res.status===400||res.status===404){
+          el('doneH').textContent='Receipt not verified';
+          el('doneSay').textContent='Check the transaction on Solscan before making another launch. '+(record.error||'');
+          el('again').hidden=false;store(LS,LAST,null);return;
+        }
+        if(res.ok && record.sig===r.sig && record.mint===r.mint){
+          store(LS,LAST,{...ticket,open:false});store(SS,KEEP,null);
+          el('doneH').textContent=name+' is live.';
+          for(const id of ['share','again','open'])el(id).hidden=false;
           el('doneSay').textContent='Finalized on Solana. Your swarm is listed on Kabutoshi.';
           el('toSwarm').hidden=false;return;
         }
       }catch{}
       await new Promise(resolve=>setTimeout(resolve,5000));
     }
-    el('doneSay').textContent='Listing still pending. Check the transaction before retrying. Do not create the coin again.';
+    el('doneSay').textContent='Listing still pending. Reload this page to check again. Do not create the coin again.';
   };
   el('doneSay').textContent='Waiting for a finalized launch receipt before listing the swarm.';
   el('toSwarm').hidden=true;
   if(r.sig)track();
   el('ca').onclick = async () => { if (!(await copy(r.mint))) return; $('#ca i').textContent = 'Copied'; setTimeout(() => { $('#ca i').textContent = 'Copy'; }, 1600); }; el('toSwarm').href = '/s/' + r.id; el('open').href = pump(r.mint); el('tx').href = scan(r.sig); el('tx').hidden = !r.sig;
-  el('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(`${name} ($${tick}) is live on pump.fun, and its swarm mines Bitcoin. Open the page and release your beetles.\n\n${page}`); scrollTo({ top: 0, behavior: 'auto' }); el('doneH').focus({ preventScroll: true }); if (world) { world.to('born'); }
+  el('share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(`${name} ($${tick}) is live on pump.fun. Explore its Bitcoin swarm.\n\n${page}`); scrollTo({ top: 0, behavior: 'auto' }); el('doneH').focus({ preventScroll: true }); if (world) { world.to('born'); }
 }
 el('again').onclick = () => { done.hidden = true; form.hidden = false; for (const k of TEXT) { S[k] = ''; el(k).value = ''; } Object.assign(S, { buy: 0, sum: '', img: '', own: false }); ownImg = null; paysAt = null; was = ''; el('pic').value = ''; el('buyOwn').value = ''; note(''); if (world) { world.to('portrait'); world.reshell(shellNow()); } picture(); paint(); before(); scrollTo({ top: 0, behavior: 'auto' }); el('name').focus(); };
-async function lookAgain() { busy = true; stage = 'confirm'; paint(); let ok = null; try { const r = await C.check(unsure); if (r === true) { ok = unsure; unsure = null; note(''); } else if (r === false) { unsure = null; note('The launch did not go through and no coin was made. You can launch it again.'); } else note(`Solana still has no answer. Look again in a moment. ${link('See the transaction', scan(unsure.sig))}`, null, true); } catch { note('Solana could not be reached. Look again in a moment.'); } busy = false; stage = ''; paint(); if (ok) live(ok, ok.name, ok.tick, ok.btc); }
+async function lookAgain() { busy = true; stage = 'confirm'; paint(); let ok = null; try { const r = await C.check(unsure); if (r === true) { ok = unsure; unsure = null; note(''); } else if (r === false) { store(LS,LAST,null);unsure = null; note('The launch did not go through and no coin was made. You can launch it again.'); } else note(`Solana still has no answer. Look again in a moment. ${link('See the transaction', scan(unsure.sig))}`, null, true); } catch { note('Solana could not be reached. Look again in a moment.'); } busy = false; stage = ''; paint(); if (ok) live(ok, ok.name, ok.tick, ok.btc); }
 form.onsubmit = async (e) => {
   e.preventDefault(); if (busy) return; if (unsure) return lookAgain(); if (!WA) { note(''); return choose(); }
   if (!cfg.open) return note('Token creation is not available. No transaction was requested.');
@@ -143,7 +156,7 @@ form.onsubmit = async (e) => {
   const name = nm(), tick = tk(); S.tick = tick; el('tick').value = tick; busy = true; stage = 'save'; note(''); paint(); D.activeElement?.blur?.(); let ok = null;
   if(!confirm(['Create '+name+' ($'+tick+') on Solana mainnet?', 'BTC payout: '+btc.address, 'Model: '+families[S.model], 'First buy: '+buy()+' SOL plus creation and network fees.','Only approve the matching transaction in your wallet.'].join('\n'))){busy=false;stage='';paint();return}
   try { const img = S.own && /^data:/.test(S.img) ? S.img : drawn(); ok = await C.launch({ name, model:S.model, tick, desc: S.desc, x: S.x, tg: S.tg, web: S.web, buy: buy(), img, btc: btc.address }, (s) => { stage = s; button(); }); }
-  catch (x) { busy = false; if (x.code === 'unsure') { unsure = { sig: x.sig, mint: x.mint, id: x.id, until: x.until, name, tick, btc: btc.address }; store(LS, LAST, { mint: x.mint, id: x.id, sig: x.sig, name, tick, at: Date.now(), open: true }); } button(); note(esc(x.message) + (x.sig ? ` ${link('See the transaction', scan(x.sig))}` : ''), [...TEXT, 'buy', 'img'].includes(x.f) ? x.f : null, x.code === 'rejected'); }
+  catch (x) { busy = false; if (x.code === 'unsure') { unsure = { sig: x.sig, mint: x.mint, id: x.id, until: x.until, name, tick, btc: btc.address }; store(LS, LAST, { mint: x.mint, id: x.id, sig: x.sig, name, tick, btc:btc.address, at: Date.now(), open: true }); } button(); note(esc(x.message) + (x.sig ? ` ${link('See the transaction', scan(x.sig))}` : ''), [...TEXT, 'buy', 'img'].includes(x.f) ? x.f : null, x.code === 'rejected'); }
   busy = false; stage = ''; paint(); if (ok) live(ok, name, tick, btc.address);
 };
 function before() { const l = store(LS, LAST), e = el('last'); if (!l || !l.mint || Date.now() - l.at > 7 * 864e5) { if (l) store(LS, LAST, null); e.hidden = true; return; } e.hidden = false; e.innerHTML = `${l.open ? 'Not confirmed yet' : 'Your last launch'}: ${l.open || !l.id ? link(esc(l.name), scan(l.sig)) : `<a href="/s/${esc(l.id)}">${esc(l.name)}</a>`}`; }
@@ -159,6 +172,9 @@ function before() { const l = store(LS, LAST), e = el('last'); if (!l || !l.mint
     b.onclick=()=>{if(busy||S.model===k)return;S.model=k;reflect();reshell();keep();};
     choices.append(b);
   }
-  reflect(); picture(); paint(); before(); scene().catch((e) => console.error(e)).finally(() => { D.body.dataset.ready = '1'; }); readTip().then((t) => { tip = t; }).catch(() => {});
-  try {cfg=await (await fetch('/api/config')).json();reflect();paint();if(cfg.open){$('.chapter').textContent='Launch';$('.notice').textContent='Solana mainnet. Check the mint, first buy and fees in your wallet. The Bitcoin address cannot be changed.';}}catch{}
+  reflect(); picture(); paint(); before();
+  const pending=store(LS,LAST);
+  if(pending?.open&&/^[a-f0-9]{14}$/.test(pending.id)&&/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(pending.sig))live(pending,pending.name,pending.tick,pending.btc);
+  scene().catch((e) => console.error(e)).finally(() => { D.body.dataset.ready = '1'; }); readTip().then((t) => { tip = t; }).catch(() => {});
+  try {cfg=await (await fetch('/api/config')).json();reflect();paint();if(cfg.open){$('.chapter').textContent='Launch';$('.notice').textContent='Solana mainnet. Check the mint, first buy and fees in your wallet. The Bitcoin address cannot be changed. '+(cfg.relay?'Bitcoin relay connected.':'Mining is paused until the relay reconnects.');}}catch{}
 })();

@@ -81,7 +81,9 @@
       <p>The work of a swarm is the sum of its shares. Its rate is the work of the last three minutes divided by the time, and a beetle counts as digging when it has sent a share in these three minutes. The list on the front page puts the swarm with the most work first.</p></section>
 
     <section id="found"><h2>A block is found</h2>
-      <p>If the hash of a share is under the target of the whole network, the share is a Bitcoin block. The server writes the finished block into its database first. The relay then calls Bitcoin Core submitblock and checks whether the block is in the active chain. Rejected candidates do not count as accepted blocks.</p>
+      <p>A share only becomes a block candidate if its hash meets Bitcoin's network target. The server first persists the full candidate. In lightweight mode it checks recent headers from mempool.space and Blockstream, advertises the header to Bitcoin peers and serves the block on request. A successful socket write is only a submission. The block enters the accepted list when both sources report its hash at that height. This mode trusts the explorers for chain selection and does not validate the whole blockchain.</p>
+      <p>Operators can instead use a synchronized Bitcoin Core node. It checks candidates with submitblock and reports active-chain inclusion. A block may still be displaced by a reorganization. Mining a block is exceptionally unlikely, and shares alone pay nothing.</p>
+      <p>Without a shared homepage address, the live server offers personal mining. Your public Bitcoin address identifies a separate job. It is visible in proof records. Never enter a seed phrase or a private key. Token swarms always use the address recorded at launch. Solana issuance and Bitcoin connectivity are separate. A listed swarm may be waiting for its relay.</p>
       <p>The reward goes to the address of the swarm because the block itself says so. By the rules of Bitcoin it can be spent after 100 more blocks.</p>
       <p>An isolated regtest checks the submission path. A mainnet result requires a verifiable block on the public chain.</p></section>
 
