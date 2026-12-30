@@ -25,3 +25,9 @@ As an alternative to the domain setup above, review deploy/ubuntu-ip.sh before r
 Check systemctl status kabutoshi, kabutoshi-renew.timer and kabutoshi-qwen. Inspect the TLS expiry externally. The service is available independently of inference. A failed model download leaves the local predictor in place. Rerun the same script with a new reviewed revision to update. Preserve /opt/kabutoshi/var with all of its SQLite files. Do not move the IP or edit the public origin after issuing tokens unless permanent metadata routes have been preserved. By default creation remains disabled. Set up the final HTTPS domain before enabling paid launches. This installer never changes SSH credentials or signs transactions.
 
 For a guest behind a provider address translation layer, pass the ED25519 public host key fingerprint as a third argument. Use only a fingerprint pinned to the service IP in the SSH client and enforce strict host key checking on the connection. The guest checks the host identity, and the ACME authority independently verifies routing to the public IP before the HTTPS proxy is installed.
+
+## Attach a domain before the first launch
+
+Set the DNS apex A record to the VPS IP and www CNAME to the apex. On the same dedicated Ubuntu server run the domain script with the hostname and previously pinned public ED25519 SHA256 fingerprint. The optional third argument is false by default. Use true to accept mainnet launch requests after confirming that you will maintain the metadata origin. The script refuses to migrate existing coin records, checks public HTTP reachability of both hosts and enables renewal for both certificates. It does not sign or send any transaction. Check the HTTPS API configuration from outside the VPS.
+
+    bash deploy/ubuntu-domain.sh example.org SHA256:REPLACE_WITH_HOST_FINGERPRINT false
