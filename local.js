@@ -1,6 +1,7 @@
 (() => {
  const root = new URL('./', document.currentScript.src)
  const map = path => {
+  if (path === location.origin + '/api/rpc') return 'https://solana.publicnode.com'
   if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return path
   if(root.pathname === '/') return path
   let [file, hash] = path.split('#')
@@ -33,12 +34,12 @@
   node.showModal()
  }
  document.addEventListener('click',e=>{
-  const button=e.target.closest('#release,#release2,#fromPhantom,#go,#who')
+  const button=e.target.closest('#release,#release2')
   if (!button) return
   e.preventDefault();e.stopImmediatePropagation()
-  notify(button.id.startsWith('release')?'Live mining is off in this preview. Scroll through the field notes to follow the beetles from a block header to a share.':'You can edit your launch and preview its artwork here. Wallet connections and transactions are unavailable in this preview.')
+  notify(button.id.startsWith('release')?'Live mining is off in this preview. Scroll through the field notes to follow the beetles from a block header to a share.':'You can edit your launch and preview its artwork here. Transactions are unavailable in this preview.')
  },true)
- document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();notify('This preview cannot submit transactions.')},true)
+ document.addEventListener('submit',e=>{if(e.target.id==='form' && e.target.onsubmit)return;e.preventDefault();e.stopImmediatePropagation();notify('This preview cannot submit transactions.')},true)
  document.addEventListener('DOMContentLoaded',()=>{
   if(root.pathname!=='/') for (const a of document.links) {
     const v=a.getAttribute('href')
@@ -47,7 +48,7 @@
   let footer=document.querySelector('footer')
   if(footer){
    const p=document.createElement('p')
-   p.textContent='Preview · Block data recorded 29 December 2026 · Wallets and live mining are off'
+   p.textContent='Preview · Block data recorded 29 December 2026 · Token creation and live mining are off'
    footer.append(p)
   }
  })

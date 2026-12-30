@@ -11,7 +11,7 @@ out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=False)
 files = json.loads((base / 'public-files.json').read_bytes())
 policy = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
-          "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; "
+          "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com/cianmanrun/Kabutoshi/main/contract.json https://solana.publicnode.com; "
           "form-action 'none'; object-src 'none'; base-uri 'none'")
 # Stamp the full renderer import graph together. An old mesh and a new shader
 # can use different material IDs even if both files load successfully.

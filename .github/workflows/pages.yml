@@ -2,6 +2,7 @@ name: Publish read-only frontend
 on:
   push:
     branches: [main]
+    paths-ignore: ['contract.json']
   workflow_dispatch:
 permissions:
   contents: read

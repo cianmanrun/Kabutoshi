@@ -8,7 +8,7 @@ const TEXT = ['name', 'tick', 'btc', 'desc', 'x', 'tg', 'web'], BUYS = [0, .1, .
 const S = { name: '', tick: '', btc: '', desc: '', x: '', tg: '', web: '', buy: 0, sum: '', img: '', own: false };
 const shelf = (f) => { try { return f(); } catch { return { getItem: () => null, setItem() {}, removeItem() {} }; } }, SS = shelf(() => sessionStorage), LS = shelf(() => localStorage);
 const store = (s, k, v) => { try { if (v === undefined) return JSON.parse(s.getItem(k) || 'null'); if (v === null) s.removeItem(k); else s.setItem(k, JSON.stringify(v)); } catch { /* no storage: the page works, it only forgets */ } return null; };
-let C = null, WA = null, cfg = { cost: .0031, costBuy: .0046, open: true }, busy = false, stage = '', unsure = null, ownImg = null, world = null, draft = null, tip = null, paysAt = null;
+let C = null, WA = null, cfg = { cost: .0031, costBuy: .0046, open: false }, busy = false, stage = '', unsure = null, ownImg = null, world = null, draft = null, tip = null, paysAt = null;
 const nm = () => S.name.trim(), tk = () => S.tick.trim().replace(/^\$+/, '').toUpperCase(), buy = () => (S.buy === 'own' ? Number(String(S.sum).replace(',', '.')) || 0 : S.buy), btcOf = () => scriptOf(S.btc.trim()), shellNow = () => (nm() ? nameShell(nm()) : houseShell());
 nav();
 
@@ -58,7 +58,8 @@ function paint() {
 const grow = () => { const t = el('desc'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 const ORDER = ['save', 'check', 'sign', 'send', 'confirm'], STEPS = { save: 'Saving the coin', check: 'Testing it on Solana', sign: () => `Sign it in ${WA ? WA.name : 'your wallet'}`, send: 'Sending it', confirm: 'Waiting for Solana' };
 function button() {
-  const s = STEPS[stage], at = ORDER.indexOf(stage); go.firstElementChild.textContent = busy ? (typeof s === 'function' ? s() : s) || 'One moment' : unsure ? 'Look again' : !WA ? 'Connect a wallet' : nm() ? `Launch ${nm()}` : 'Launch it'; go.setAttribute('aria-busy', busy); $$('.steps i').forEach((b, i) => { b.className = i < at ? 'on' : i === at ? 'now' : ''; });
+  const s = STEPS[stage], at = ORDER.indexOf(stage); go.firstElementChild.textContent = busy ? (typeof s === 'function' ? s() : s) || 'One moment' : unsure ? 'Look again' : !WA ? 'Connect a wallet' : !cfg.open ? 'Launch unavailable' : nm() ? `Launch ${nm()}` : 'Launch it'; go.setAttribute('aria-busy', busy); $$('.steps i').forEach((b, i) => { b.className = i < at ? 'on' : i === at ? 'now' : ''; });
+  go.disabled = busy || (!!WA && !cfg.open && !unsure);
   for (const e of $$('.f input, .f textarea, #pic, #buy button, #noPic, #fromPhantom', form)) e.disabled = busy;
 }
 /** says something where it belongs: under the field that has to change, or above the button. calm = nothing is wrong */
@@ -82,18 +83,26 @@ async function fill(d) {
 const lookBtc = () => { el('fromPhantom').hidden = !window.phantom?.bitcoin?.requestAccounts; }; el('fromPhantom').onclick = async () => { try { const l = await window.phantom.bitcoin.requestAccounts(), a = l.find((x) => x.purpose === 'payment') || l[0]; if (!a || !scriptOf(a.address)) throw 0; S.btc = a.address; el('btc').value = a.address; note(''); pays(); keep(); } catch { note('Phantom gave no Bitcoin address. Paste one instead.', 'btc'); } };
 
 /* ---------- the wallet ---------- */
-let loading = null; const lib = async () => C || (C = await (loading = loading || import('../live/launch.js').catch((e) => { loading = null; throw e; })));
+let loading = null, watchAccount = null; const lib = async () => C || (C = await (loading = loading || import('../live/launch.js').catch((e) => { loading = null; throw e; })));
 const icon = (w) => (/^data:image\//.test(w.icon || '') ? `<img src="${esc(w.icon)}" alt="">` : ''), head = () => { el('who').innerHTML = WA ? `${icon(WA)}<span>${esc(short(WA.address))}</span>` : '<span>Connect wallet</span>'; button(); lookBtc(); };
 const shut = () => { if (dlg.open) dlg.close(); }; $('.shut', dlg).onclick = shut; dlg.onclick = (e) => { if (e.target === dlg) shut(); };
 const open = (h, p, html) => { $('h2', dlg).textContent = h; $('p', dlg).textContent = p; $('.ws', dlg).innerHTML = html; if (!dlg.open) dlg.showModal(); $('h2', dlg).focus({ preventScroll: true }); };
 const copy = async (a) => { try { await navigator.clipboard.writeText(a); return true; } catch { const on = D.activeElement, t = mk('textarea'); t.value = a; t.readOnly = true; t.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px'; (dlg.open ? dlg : D.body).append(t); t.select(); t.setSelectionRange(0, a.length); let ok = false; try { ok = D.execCommand('copy'); } catch { /* stays false */ } t.remove(); if (on && on.focus) on.focus({ preventScroll: true }); return ok; } };
 async function connect(name) { shut(); try { WA = await C.connect(name); head(); note(''); } catch (e) { note(esc(e.message), null, e.code === 'rejected'); } }
 async function choose() {
-  try { await lib(); } catch { return note('The launcher could not be loaded. Check your connection and reload the page.'); } const L = C.wallets(), ws = $('.ws', dlg);
+  try { await lib(); if (!watchAccount) watchAccount = C.onAccount(a => { WA = a; head(); if (dlg.open) shut(); }); } catch { return note('The launcher could not be loaded. Check your connection and reload the page.'); } const L = C.wallets(), ws = $('.ws', dlg);
   if (WA) { const w = WA; open('Your wallet', w.address, '<button type="button" data-a="copy">Copy the address</button><button type="button" data-a="off">Disconnect</button>'); ws.onclick = async (e) => { const b = e.target.closest('button'), a = b && b.dataset.a; if (a === 'copy' && await copy(w.address)) b.textContent = 'Copied'; if (a === 'off') { shut(); await C.disconnect(); } }; C.balance().then((b) => { if (b != null && dlg.open && WA === w) $('h2', dlg).textContent = `${+b.toFixed(3)} SOL`; }).catch(() => {}); return; }
   if (L.length === 1) return connect(L[0].name);
   if (L.length) { open('Choose a wallet', '', L.map((w) => `<button type="button" data-w="${esc(w.name)}">${icon(w)}${esc(w.name)}</button>`).join('')); ws.onclick = (e) => { const b = e.target.closest('button'); if (b) connect(b.dataset.w); }; return; }
-  ws.onclick = null; if (phone) { open('Open it in your wallet', 'On a phone the launch is signed inside the wallet app. Everything you typed comes along.', '<button type="button" disabled>One moment</button>'); try { const links = await C.phone({ ...S, img: S.own ? S.img : '' }); ws.innerHTML = Object.entries(links).map(([n, h]) => `<a href="${esc(h)}">Open in ${n}</a>`).join(''); } catch (e) { shut(); note(esc(e.message)); } return; }
+  ws.onclick = null;
+  if (phone) {
+    const url = encodeURIComponent(location.origin + location.pathname);
+    const ref = encodeURIComponent(location.origin);
+    open('Open in a wallet', 'Open this page in a wallet browser. Your local form stays here.',
+       '<a href="https://phantom.app/ul/browse/' + url + '?ref=' + ref + '">Phantom</a>' +
+       '<a href="https://solflare.com/ul/v1/browse/' + url + '?ref=' + ref + '">Solflare</a>');
+    return;
+  }
   open('No wallet in this browser', 'This browser has no Solana wallet. Add one and reload the page. What you typed stays filled in.', '<a href="https://phantom.com/download" target="_blank" rel="noopener">Get Phantom</a><a href="https://solflare.com/download" target="_blank" rel="noopener">Get Solflare</a>');
 }
 el('who').onclick = choose;
@@ -109,6 +118,7 @@ el('again').onclick = () => { done.hidden = true; form.hidden = false; for (cons
 async function lookAgain() { busy = true; stage = 'confirm'; paint(); let ok = null; try { const r = await C.check(unsure); if (r === true) { ok = unsure; unsure = null; note(''); } else if (r === false) { unsure = null; note('The launch did not go through and no coin was made. You can launch it again.'); } else note(`Solana still has no answer. Look again in a moment. ${link('See the transaction', scan(unsure.sig))}`, null, true); } catch { note('Solana could not be reached. Look again in a moment.'); } busy = false; stage = ''; paint(); if (ok) live(ok, ok.name, ok.tick, ok.btc); }
 form.onsubmit = async (e) => {
   e.preventDefault(); if (busy) return; if (unsure) return lookAgain(); if (!WA) { note(''); return choose(); }
+  if (!cfg.open) return note('Token creation is not available. No transaction was requested.');
   if (!nm()) return note('Give the coin a name first.', 'name'); if (bytes(nm()) > 32) return note('This name is too long for Solana. It takes 32 letters, and an emoji counts as four.', 'name'); if (!tk()) return note('Give the coin a ticker too.', 'tick'); if (bytes(tk()) > 10) return note('This ticker is too long for Solana. It takes 10 letters.', 'tick');
   const btc = btcOf(); if (!btc) return note(S.btc.trim() ? 'This is not a Bitcoin address. Check it letter by letter.' : 'The swarm needs a Bitcoin address to dig for.', 'btc'); if (S.buy === 'own' && !(buy() > 0 && buy() <= 50)) return note('The first buy has to be more than 0 and at most 50 SOL.', 'buy');
   const name = nm(), tick = tk(); S.tick = tick; el('tick').value = tick; busy = true; stage = 'save'; note(''); paint(); D.activeElement?.blur?.(); let ok = null;
@@ -120,6 +130,6 @@ function before() { const l = store(LS, LAST), e = el('last'); if (!l || !l.mint
 
 /* ---------- start ---------- */
 (async function start() {
-  const p = new URLSearchParams(location.search), saved = store(SS, KEEP); if (saved) await fill(saved); picture(); paint(); before(); scene().catch((e) => console.error(e)).finally(() => { D.body.dataset.ready = '1'; }); readTip().then((t) => { tip = t; }).catch(() => {});
+  lookBtc(); const saved = store(SS, KEEP); if (saved) await fill(saved); picture(); paint(); before(); scene().catch((e) => console.error(e)).finally(() => { D.body.dataset.ready = '1'; }); readTip().then((t) => { tip = t; }).catch(() => {});
   try {cfg=await (await fetch('/api/config')).json();paint()}catch{}
 })();

@@ -8,9 +8,9 @@ This edition includes the five illustrated field notes, swarm directory, odds ca
 
 ## Preview scope
 
-Pages serves recorded Bitcoin data from 29 December 2026. The example work and token records predate Kabutoshi. Launch submission, wallet connections and live share submission are disabled. The launch form previews its artwork locally. The example transaction shown in the notebook uses the Kabutoshi label.
+Pages serves recorded Bitcoin data from 29 December 2026. The example work and token records predate Kabutoshi. Launch submission and live share submission are disabled. The launch page supports connecting and disconnecting a Solana wallet. The launch form previews its artwork locally. The example transaction shown in the notebook uses the Kabutoshi label.
 
-The official X account is [@kabutoshisat](https://x.com/kabutoshisat). The contract remains unset in `js/ca.js` until an official mint is supplied. The preview never copies a placeholder address.
+The official X account is [@kabutoshisat](https://x.com/kabutoshisat). Only repository writers can publish the official mint. Update contract.json with a base58 Solana mint (empty to clear) and increment revision. Commit only this file to main to skip Pages rebuilding. Visible tabs check for a new version every 1.8 seconds while unset and 12 seconds when set, subject to network and caching. The preview never copies a placeholder address.
 
 ## Development
 
