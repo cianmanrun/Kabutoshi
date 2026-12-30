@@ -53,6 +53,10 @@ CONF
  "$base/certbot/bin/certbot" certonly --non-interactive --webroot -w "$base/acme" -d "$domain" -d "www.$domain" --cert-name kabutoshi-domain --agree-tos --register-unsafely-without-email
 fi
 cat > "$conf" <<CONF
+map \$request_method \$kabutoshi_method {
+ default \$request_method;
+ HEAD GET;
+}
 server {
  listen 80;
  server_name $domain www.$domain;
@@ -77,6 +81,7 @@ server {
  location / {
   limit_req zone=kb_api burst=120 nodelay;
   limit_req_status 429;
+  proxy_method \$kabutoshi_method;
   proxy_set_header X-Real-IP \$remote_addr;
   proxy_set_header Host \$host;
   proxy_pass http://127.0.0.1:43991;
@@ -85,7 +90,7 @@ server {
 CONF
 nginx -t
 systemctl reload nginx
-curl -fsS --retry 3 --resolve "$domain:443:127.0.0.1" "$origin/" -o /dev/null
+curl -fsS --retry 8 --retry-all-errors --retry-delay 2 --max-time 12 --resolve "$domain:443:127.0.0.1" "$origin/" -o /dev/null
 sed -i 's/ renew --cert-name kabutoshi-ip / renew /' /etc/systemd/system/kabutoshi-renew.service
 systemctl daemon-reload
 systemctl restart kabutoshi-renew.timer
@@ -93,7 +98,7 @@ systemctl is-active --quiet kabutoshi-renew.timer
 cp -p "$env" "$env.before-domain"
 sed -i "s|^PUBLIC_ORIGIN=.*|PUBLIC_ORIGIN=$origin|;s/^LAUNCH_ENABLED=.*/LAUNCH_ENABLED=$enable/" "$env"
 systemctl restart kabutoshi
-if ! curl -fsS --retry 6 --retry-all-errors --retry-delay 2 --max-time 18 "$origin/api/config";then
+if ! curl -fsS --retry 6 --retry-all-errors --retry-delay 2 --max-time 18 --resolve "$domain:443:127.0.0.1" "$origin/api/config";then
  cp -p "$env.before-domain" "$env"
  systemctl restart kabutoshi
  exit 1
