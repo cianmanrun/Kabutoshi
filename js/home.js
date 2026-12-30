@@ -88,7 +88,7 @@ people.addEventListener('input', odds); $$('.kinds button').forEach((b) => b.add
 chain(); list(); setInterval(() => { if (!document.hidden) chain(); }, 20_000); setInterval(() => { if (!document.hidden) list(); }, 15_000);
 (async () => {
   const [map, info] = await Promise.all([fetch('data/field.bin').then((r) => r.arrayBuffer()), load('data/field.json'), document.fonts.load('600 40px "Paper Mono"', '0123456789abcdef'), document.fonts.load('400 40px Brush'), document.fonts.load('400 18px "Host Grotesk"')]); recMap = new Uint8Array(map); rec = info;
-  const w = new World(gl, { swarm: 80 }); if (!w.ok) { document.body.classList.add('flat'); return; } await w.init(); keys.forEach((k,i)=>w.stage.shell(10+i,tagged(houseShell().slice(),k))); w.bugs.forEach((b,i)=>{b.shell=10+i%keys.length;}); world = w; w.homeLayout=true; draft = new Draft(ink.getContext('2d'), { u: 1 }); world.map = recMap; R.world = world; world.known = R.known(recMap); world.ask = (i) => R.ask(i, recMap); world.onRenew = R.renewed; measure(); let size = [innerWidth, innerHeight]; new ResizeObserver(() => { if (size[0] === innerWidth && Math.abs(size[1] - innerHeight) < 130 && size[0] < 900) return; size = [innerWidth, innerHeight]; measure(); }).observe(document.documentElement); addEventListener('resize', () => { if (innerWidth >= 900 || size[0] !== innerWidth) { size = [innerWidth, innerHeight]; measure(); } });
+  const w = new World(gl, { swarm: 80 }); if (!w.ok) { document.body.classList.add('flat'); return; } await w.init(); keys.forEach((k,i)=>w.stage.shell(10+i,tagged(houseShell().slice(),k))); w.bugs.forEach((b,i)=>{b.shell=10+i%keys.length;}); world = w; draft = new Draft(ink.getContext('2d'), { u: 1 }); world.map = recMap; R.world = world; world.known = R.known(recMap); world.ask = (i) => R.ask(i, recMap); world.onRenew = R.renewed; measure(); let size = [innerWidth, innerHeight]; new ResizeObserver(() => { if (size[0] === innerWidth && Math.abs(size[1] - innerHeight) < 130 && size[0] < 900) return; size = [innerWidth, innerHeight]; measure(); }).observe(document.documentElement); addEventListener('resize', () => { if (innerWidth >= 900 || size[0] !== innerWidth) { size = [innerWidth, innerHeight]; measure(); } });
   if (scene.clientWidth < 641) { const open = world.open; world.open = (part) => open.call(world, part * .3); world.heroN = 5; } // on a phone there is little land below the letters: fewer beetles, and most of it is whole when the page opens
   document.body.classList.add('withStudy'); const i = where(); world.slide = Math.min(scrollY, vh * 1.4); want = keyOf(i); go(i, true); if (still) { for (let k = 0; k < 360; k++) world.step(1 / 60); world.resting = true; } world.step(1 / 120); world.draw(); gl.classList.add('on'); const c = clock(frame, world.stage); new IntersectionObserver(([e]) => c.run(e.isIntersecting)).observe(stageBox); window.__world = world; document.body.dataset.ready = '1';
 })().catch((e) => { console.error(e); document.body.classList.add('flat'); });
@@ -97,7 +97,7 @@ chain(); list(); setInterval(() => { if (!document.hidden) chain(); }, 20_000); 
 // A separate drawing layer inspects the recorded example. It never submits work.
 const study = {row:null,bit:null};
 const labels=['Next field','Pause rounds','Find winning tile','Count zeros','Inspect next byte'];
-const describe=['Select a byte on the diagram.','Tap the badge to close it.','Select a tile to see its nonce range.','Follow the first nonzero bit.','Select a bit on the grid.'];
+const describe=['Select a byte on the diagram.','Tap the beetle to close its shell.','Select a tile to see its nonce range.','Follow the first nonzero bit.','Select a bit on the grid.'];
 secs.slice(1).forEach((item,i)=>{
   const action=el('button',{type:'button'},labels[i]);
   const note=el('output',{'aria-live':'polite'},describe[i]);
@@ -137,7 +137,7 @@ function pickBit(i){
   const j=i>>3,b=world.hash.slice(j*2,j*2+2);
   study.row.lastChild.textContent='Bit '+i+' = '+world.zeros.list[i]+' / byte '+j+' = 0x'+b;
   const actor=world.blockView?null:world.bugs.find(b=>!b.off);
-  if(actor){actor.fly(world.t,{x:bitAt(i).x,y:-7.6,z:.2},{T:.72});actor.waveUntil=world.t+1.6}
+  if(actor){actor.fly(world.t,{x:bitAt(i).x,y:-8.2,z:.1,yaw:0,ground:true},{T:.72});}
 }
 function pickTile(i){
   world.inspectCell(i);
@@ -153,8 +153,8 @@ scene.addEventListener('click',e=>{
     for(const b of world.bugs){
       if(b.off)continue;
       const [x,y]=world.part(b,world.t,[0,0,6]), r=world.stage.cam.zoom*b.scale;
-      if(Math.abs(px-x)>r*17||Math.abs(py-y)>r*26)continue;
-      b.waveUntil=world.t+1.5;
+      if(Math.abs(px-x)>r*(n==='rounds'?33:21)||Math.abs(py-y)>r*26)continue;
+      b.flutterUntil=world.t+1.1;
       if(n==='rounds'){
         world.closed=!world.closed;
         if(!world.closed)world.engineAt=world.t;

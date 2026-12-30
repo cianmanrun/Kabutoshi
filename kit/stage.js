@@ -15,48 +15,22 @@ vec3 rz(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x - s
 vec3 rq(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 const float TAU = 6.2831853;
 void place(out vec3 w, out vec3 n) {
-  float part = aC.x, open = i2.x, work = i2.y, gait = i2.w * TAU;
-  float run = i3.x, face = i3.y, beat = uTime*2.55 + i4.w*40.;
-  vec3 p = aP; n = aN;
-  if (part < .5) {
-    if (aC.y==7.) p = vec3(p.x*.76, p.y*.76-1.9, mix(4.,8.45,smoothstep(0.,.4,open)));
-  } else if (part < 2.5) {
-    float sd = part < 1.5 ? -1. : 1.;
-    p=vec3(p.x*.692,(p.y+9.4)*.692-7.93,p.z*.65+4.64);
-    vec3 pivot=vec3(sd*1.3,-3.,8.);
-    p=ry(p-pivot,sd*.51*open); n=ry(n,sd*.51*open);
-    p=rz(p,sd*.68*open)+pivot+vec3(sd*7.4,-1.2,2.)*open;
-    n=rz(n,sd*.68*open);
-  }
+  float part = aC.x, open = i2.x, tuck = i3.y; vec3 p = aP; n = aN;
+  if (part < .5) { }
+  else if (part < 2.5) { float sd = part < 1.5 ? -1. : 1.; vec3 h = vec3(sd * 1.5, -1., 7.); float o = open; p -= h;
+    p = ry(p, sd * .3 * o); n = ry(n, sd * .3 * o); p = rx(p, -.46 * o); n = rx(n, -.46 * o); p = rz(p, sd * 1.2 * o); n = rz(n, sd * 1.2 * o); p += h + vec3(sd * 3.4, 1.4, 1.) * o; }
+  else if (part < 4.5) { float sd = part < 3.5 ? -1. : 1., d = i2.z, b = (i2.y + uWingShift) * TAU, up = (.16 + .84 * sin(b)) * .72 * d; vec3 h = vec3(sd * 3.2, -3.4, 6.6); p.x *= mix(.4, .98, d); p.y *= mix(.6, 1.12, d);
+    p = rx(p, .34 * cos(b) * d); n = rx(n, .34 * cos(b) * d); p = ry(p, -sd * up); n = ry(n, -sd * up); float yaw = -sd * mix(1.45, .3 + .14 * sin(b + 1.), d); p = rz(p, yaw); n = rz(n, yaw); p += h; }
   else if (part < 6.5) { float sd = part < 5.5 ? -1. : 1.; vec3 h = vec3(sd * 2.8, 11., 6.2); float sway = sin(uTime * 2.1 + i4.w * 40. + sd) * .07 + sin(uTime * 5.3 + i4.w * 23. + sd * 2.) * .03, up = .16 + i3.w + sway, out_ = -sd * (.56 + i4.x + sway * .6);
     p = rx(p, up); n = rx(n, up); p = rz(p, out_); n = rz(n, out_); p += h; }
-  else {
-    float sd = mod(part,2.)*2.-1., stride = sd*sin(gait)*run;
-    float lift = max(0.,sd*cos(gait))*run;
-    if (part < 11.5) {
-      float tap = (.5+.5*sin(beat*4.8+sd*1.57))*work;
-      float wave = sd>0. ? i4.z : 0.;
-      vec3 shoulder=vec3(sd*9.,1.,5.);
-      float a=sd*(.044*sin(beat+sd)+tap*.52+open*.54+wave*(1.9+.23*sin(beat*6.)))-stride*face*.36;
-      p=rz(p-shoulder,a)+shoulder; n=rz(n,a);
-      p.z-=stride*1.85;
-    } else {
-      vec3 hip=vec3(sd*4.7,-14.,5.);
-      float a=stride*face*.39+sd*.1*lift;
-      p=rz(p-hip,a)+hip; n=rz(n,a);
-      p.y+=lift*2.35*smoothstep(13.,20.,-aP.y);
-      p.z+=stride*2.55;
-    }
-  }
-  if (part<11.5) {
-    p.y+=.21*sin(beat)+run*(.47-.61*cos(2.*gait))-.43*work*sin(beat*4.8);
-    float lean=.03*run*sin(gait)-.027*face*run;
-    p=rz(p,lean); n=rz(n,lean);
-  }
-  p=ry(p-vec3(0.,0.,6.),face*.32)+vec3(0.,0.,6.);
-  n=ry(n,face*.32);
-  if(i2.z>.5) p.z=max(.25,5.+.15*p.y+.62*(p.z-5.));
-  w = i0.xyz + rq(i1, p * i0.w); n = rq(i1, n); }
+  else { float k = part - 8., leg = floor(k / 3.), seg = k - leg * 3., sd = leg < 2.5 ? 1. : -1., j = mod(leg, 3.);
+    vec3 hip = j < .5 ? vec3(7., 6.6, 4.6) : j < 1.5 ? vec3(9.4, .4, 4.6) : vec3(9.2, -8.4, 4.6), foot = j < .5 ? vec3(14.6, 15.6, .6) : j < 1.5 ? vec3(18., 1.8, .6) : vec3(17.2, -15.4, .6); vec2 L = j < .5 ? vec2(7.6, 8.4) : j < 1.5 ? vec2(6.2, 7.) : vec2(7., 8.);
+    float ph = fract(i2.w + mod(leg + (sd < 0. ? 0. : 0.), 2.) * .5), c = cos(ph * TAU), s = sin(ph * TAU); foot.y += c * i3.x * .5; foot.z += max(0., -s) * min(i3.x, 6.) * .55;
+    float sw = sin(uTime * 3.1 + leg * 1.7 + i4.w * 31.) * .5; vec3 air = hip + (j < .5 ? vec3(6.6, 6.4, -4.6) : j < 1.5 ? vec3(8.2, -3.4, -5.) : vec3(5.6, -10., -4.2)) + vec3(0., sw, sw); foot = mix(foot, air, tuck); hip.x *= sd; foot.x *= sd;
+    vec3 f = foot - hip; float d = clamp(length(f), 1.5, L.x + L.y - .05); vec3 u = f / max(length(f), .001); foot = hip + u * d; float a = (L.x * L.x - L.y * L.y + d * d) / (2. * d), hh = sqrt(max(L.x * L.x - a * a, 0.)); vec3 upv = normalize(vec3(0., 0., 1.) - u * u.z + vec3(0., 1e-4, 0.)), knee = hip + u * a + upv * hh;
+    vec3 A = seg < .5 ? hip : seg < 1.5 ? knee : foot, B = seg < .5 ? knee : seg < 1.5 ? foot : foot + normalize(vec3(f.xy, 0.)) * 2.4 * vec3(1., 1., 0.) + vec3(0., 0., -.0 - tuck * 1.2);
+    vec3 dir = B - A; float len = length(dir); dir /= max(len, .001); vec3 side = normalize(cross(vec3(0., 0., 1.), dir) + vec3(1e-5, 0., 0.)), upp = cross(dir, side); float ext = seg < 1.5 ? .5 : 0.; p = A + dir * (aP.x * (len + ext)) + side * aP.y + upp * aP.z; n = dir * aN.x + side * aN.y + upp * aN.z; }
+  p.z = mix(p.z, .4 + p.z * .02, i4.z); w = i0.xyz + rq(i1, p * i0.w); n = rq(i1, n); }
 `;
 const VERT_FIELD = `
 in vec3 aP; in vec3 aN; uniform mat4 uVP; uniform sampler2D uF; uniform ivec4 uRect; uniform vec2 uOrg; uniform float uBot; uniform mat4 uSunM, uSkyM; flat out ivec2 vCell; flat out vec4 vF;

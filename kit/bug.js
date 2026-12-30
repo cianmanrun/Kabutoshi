@@ -1,5 +1,5 @@
 // The visual parts share the same hinge IDs in all scenes.
-export const PART = { body: 0, elyL: 1, elyR: 2, wingL: 3, wingR: 4, antL: 5, antR: 6, arm: 8, hand: 10, shin: 12, boot: 14 };
+export const PART = { body: 0, elyL: 1, elyR: 2, wingL: 3, wingR: 4, antL: 5, antR: 6, leg: 8 }; // leg i (0..5) segment s (0..2): 8 + i * 3 + s
 export const COL = { black: 0, white: 1, orange: 2, inner: 3, membrane: 4, vein: 5, shell: 6, belly: 7, eye: 8 };
 
 export const SHELL_W = 21, SHELL_H = 20;            // the pattern of a shell: SHELL_W wide (middle column 10), SHELL_H rows, row 0 = front
@@ -8,10 +8,10 @@ export const SIGN = ['..##.##....', '..##.##....', '########...', '#########..',
 const SIGN_X = 5, SIGN_Y = 1;
 
 // Kabutoshi's pen contours. Each strip is attached to the existing articulated
-// rig. The two sides of each pair use consecutive joint indices.
+// rig, so gait, takeoff, shell hinges, flight and per-beetle timing stay intact.
 export function buildBug() {
   const solids = { v: [], i: [] }, gauze = { v: [], i: [] };
-  const {body,elyL,elyR,antL,antR}=PART;
+  const { body, elyL, elyR, wingL, wingR, antL, antR, leg } = PART;
   const ink = COL.black, tau = 2 * Math.PI;
   function point(dst, p, n, joint, color) {
     const index = dst.v.length / 9;
@@ -52,9 +52,8 @@ export function buildBug() {
       }
     });
   }
-  // Jacket and the register underneath the hinged chest badge.
-  oval(body,ink,0,-5.6,5.2,10.05,10.5,2.45,28,8);
-  oval(body,ink,0,-12.6,5,8.55,4.1,2.5,24,6);
+  // Underwing and the 8 x 8 register in the close-up.
+  oval(body,ink,0,-8.65,4.1,11.82,11.54,1.1,28,6);
   const register = [[-8,-16],[8,-16],[8,0],[-8,0]].map(([x,y])=>point(solids,[x,y,5.35],[0,0,1],body,COL.belly));
   solids.i.push(register[0],register[1],register[2],register[0],register[2],register[3]);
   // Each curved cover has a separate pivot and a thin, inked underside.
@@ -140,20 +139,26 @@ export function buildBug() {
   panel([[189,426,558],[185,446,559],[178,459,562],[169,470,564],
     [158,479,567],[144,487,568],[136,491,563],[128,495,551],
     [120,499,536],[113,506,521],[111,513,513]],9,10.88,.49);
-  // Round sleeves, mittens with separate thumbs and stout walking boots.
-  for (const [i,s] of [-1,1].entries()) {
-    const arm=8+i, glove=10+i, leg=12+i, shoe=14+i;
-    oval(arm,ink,9.4*s,-1.55,5,3.35,5.1,2.2,18,6);
-    stroke(arm,ink,[[9*s,.5,5,2.9],[12*s,-3.35,5,2.7],[13.45*s,-7,5.6,2.45],[13.6*s,-10,6,2.2]]);
-    oval(arm,ink,13*s,-6.1,5.4,2.65,4.65,2.28,16,6);
-    stroke(arm,10,[[6.5*s,2.1,8.2,.21],[9*s,-.9,8.2,.33],[10.7*s,-4.7,8.2,.25],[10.9*s,-6.3,8.2,.04]]);
-    oval(glove,ink,13.25*s,-10.65,6.1,2.92,3.02,2.45,18,6);
-    oval(glove,ink,11.4*s,-9.95,7.1,1.38,1.85,1.6);
-    stroke(glove,10,[[11.34*s,-8.37,8.9,.14],[13.47*s,-8.69,8.92,.35],[15.48*s,-8.35,8.85,.15]]);
-    oval(leg,ink,4.7*s,-16.81,5,3.32,5.52,2.75,18,7);
-    oval(shoe,ink,5.12*s,-20.57,5.5,3.51,3.14,3,18,6);
-    oval(shoe,ink,6.53*s,-22,6.6,4.87,2.27,3.45,18,6);
-    stroke(shoe,10,[[2.45*s,-22.66,9.47,.13],[5.25*s,-23.1,9.59,.28],[9.3*s,-22.88,9.54,.2],[10.58*s,-22.48,9.41,.09]]);
+  // Curved, tapered brush dabs on each of the original eighteen leg bones.
+  for(let i=0;i<18;i++){
+    const section=i%3, width=(i%9<3?.76:1)*[1.08,.8,.88][section];
+    contour(solids,leg+i,ink,7,5,(t,a)=>{
+      const x=[-.1,-.025,.29,.77,1.02,1.1][Math.round(t*5)];
+      const taper=section===2 ? [.01,.66,.94,1.02,.73,.01] : [.01,.92,1,.79,.63,.01];
+      const k=taper[Math.round(t*5)]*width;
+      const curve=(i%2?-1:1)*.34*Math.sin(t*Math.PI);
+      return [[x,k*Math.cos(a)+curve,k*Math.sin(a)],[0,Math.cos(a),Math.sin(a)]];
+    });
+  }
+  // Translucent, single-surface wings with inked ribs in the fragment shader.
+  for (const s of [-1,1]) {
+    const joint=s<0?wingL:wingR;
+    const center=point(gauze,[s*16,-1.55,0],[0,0,1],joint,COL.membrane);
+    for(let i=0;i<32;i++){
+      const a=tau*i/32, u=Math.cos(a);
+      point(gauze,[s*(16+15.96*u),-1.55+5.16*Math.sin(a)*(1+.21*u),0],[0,0,1],joint,COL.membrane);
+      gauze.i.push(center,center+1+i,center+1+(i+1)%32);
+    }
   }
   const pack = o => ({v:new Float32Array(o.v),i:new Uint32Array(o.i)});
   return {...pack(solids),wing:pack(gauze)};

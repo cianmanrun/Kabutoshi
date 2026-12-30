@@ -4,7 +4,7 @@
 
 ![Hand-drawn swarm](preview.png)
 
-Tap a walking mascot on the homepage to wave. Scroll through the five diagrams to inspect header bytes, pause the round display, pick a nonce tile, count a share prefix and compare block hash bytes with the encoded target. The choreography and round lights are illustrations. Selecting a tile only reads the recorded result. The separate local replay button requests computation.
+Tap a six-legged beetle on the homepage to make it flutter its wings. Scroll through the five diagrams to inspect header bytes, pause the round display, pick a nonce tile, count a share prefix and compare block hash bytes with the encoded target. The choreography and round lights are illustrations. Selecting a tile only reads the recorded result. The separate local replay button requests computation.
 
 ## What runs where
 
