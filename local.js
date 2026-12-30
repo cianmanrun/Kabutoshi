@@ -7,7 +7,7 @@
   let [file, hash] = path.split('#')
   if (/^\/s\/[0-9a-f]{14}$/.test(file)) return new URL('s/detail.html?id='+file.slice(3),root).href
   if (file === '/') file = '/index.html'
-  if (/^\/(launch|docs|s\/[^/.]+)$/.test(file)) file+='.html'
+  if (/^\/(market|launch|docs|s\/[^/.]+)$/.test(file)) file+='.html'
   if (file.startsWith('/api/')) file+='.json'
   return new URL(file.slice(1),root).href + (hash ? '#'+hash : '')
  }

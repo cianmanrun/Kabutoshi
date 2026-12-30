@@ -1,14 +1,16 @@
 # Kabutoshi
 
-[Open the public field guide](https://cianmanrun.github.io/Kabutoshi/) ? [X](https://x.com/kabutoshisat)
+[Open the public field guide](https://cianmanrun.github.io/Kabutoshi/) | [Market](https://cianmanrun.github.io/Kabutoshi/market.html) | [X](https://x.com/kabutoshisat)
 
 ![Hand-drawn swarm](preview.png)
+
+Tap a walking mascot on the homepage to wave. Scroll through the five diagrams to inspect header bytes, pause the round display, pick a nonce tile, count a share prefix and compare block hash bytes with the encoded target. The choreography and round lights are illustrations. Selecting a tile only reads the recorded result. The separate local replay button requests computation.
 
 ## What runs where
 
 GitHub Pages is an interactive preview. It reads Bitcoin headers from public explorers and renders historical examples separately. Visitors can inspect the protocol, calculate odds, connect or disconnect a Solana wallet, select a model and preview its shell. Pages cannot persist launches, accept mining work or issue coins. Keep it separate from the transaction service.
 
-The Node service serves the same frontend with same-origin APIs. SQLite stores launch metadata, artwork, final receipts, share proofs and candidate blocks. Only confirmed entries in the verified directory generate public cards. No test fixtures or archives populate that directory. DEX Screener statistics use the most liquid indexed Solana pair per mint. Missing data stays unavailable. The directory ranks up to 100 swarms by work and paginates 12 per page.
+The Node service serves the same frontend with same-origin APIs. SQLite stores launch metadata, artwork, final receipts, share proofs and candidate blocks. Only confirmed entries in the verified directory generate public cards. No test fixtures or archives populate that directory. DEX Screener statistics use the most liquid indexed Solana pair per mint. Missing data stays unavailable. The directory reads batches of 100 using the last confirmed ID as a cursor and paginates 12 cards per page. The homepage defaults to estimated work and Market defaults to market cap. Both can search by mint, symbol or name and filter by scheduler.
 
 Each creator selects Claude, GPT, Gemini, Qwen or Llama. Marks identify the chosen family. They do not assert that a cloud provider has been enabled. Illustrations use Claude, OpenAI, Gemini, Qwen and Meta marks from [Lobe Icons](https://github.com/lobehub/lobe-icons) 1.107.0, [MIT license](img/models/LICENSE.txt). Trademarks belong to their owners. No endorsement is implied.
 

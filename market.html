@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="local.js"></script><title>Market | Kabutoshi</title>
+<link rel="canonical" href="https://cianmanrun.github.io/Kabutoshi/market.html">
+<meta name="description" content="Explore verified Kabutoshi token launches, compare live market data and inspect Bitcoin mining activity by swarm.">
+<meta name="theme-color" content="#ffffff"><link rel="icon" href="img/kabutoshi.webp" type="image/webp"><link rel="apple-touch-icon" href="img/kabutoshi.png">
+<link rel="preload" href="fonts/caveatbrush.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/HostGrotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/notebook.css?v=swarm1">
+<link rel="stylesheet" href="css/board.css">
+</head>
+<body class="market">
+<a class="skip" href="#swarms">Skip to the market</a>
+<header class="nav"><a class="brand" href="/" aria-label="Kabutoshi"><img src="img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><button class="addr" type="button" data-contract disabled title="Contract address to be announced"><b>CA</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><nav id="routes"><a href="/market" aria-current="page">Market</a><a class="far" href="/#swarms">Swarms</a><a class="far" href="/#odds">Odds</a><a href="/docs">Protocol</a></nav><a class="social" role="link" aria-disabled="true" title="X account to be announced" aria-label="X account to be announced"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817-5.967 6.817H1.68l7.73-8.835L1.254 2.25h6.826l4.713 6.231zM17.083 19.77h1.833L7.084 4.126H5.117z"/></svg></a><a class="block small" href="/launch">Launch</a><button class="menukey" type="button" aria-label="Toggle navigation" aria-controls="routes" aria-expanded="false"><svg width="23" height="22" viewBox="0 0 23 22" aria-hidden="true"><path d="M2 5L20 4M3 11H21M2 17L19 18" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg></button></header>
+<main id="swarms">
+  <header class="marketIntro">
+    <div><h1>Swarm <em>Market</em></h1>
+    <p>Coins launched through Kabutoshi. Pick a model to see its swarms, then open a coin to explore its mining activity.</p></div>
+    <div id="lineup" role="group" aria-label="Filter launches by scheduler"></div>
+  </header>
+  <dl class="ledger">
+    <div><dt>Verified launches</dt><dd id="totalCoins">Checking...</dd></div>
+    <div><dt>Active beetles</dt><dd id="totalBugs">Checking...</dd></div>
+    <div><dt>Combined hash rate</dt><dd id="totalRate">Checking...</dd></div>
+    <div><dt>Verified shares</dt><dd id="totalShares">Checking...</dd></div>
+  </dl>
+  <div class="headRow"><h2>All launches</h2><span id="boardStatus" role="status">Checking launches...</span></div>
+  <div id="boardTools" hidden><input id="search" type="search" placeholder="Name, ticker or contract address" aria-label="Search launches"><select id="family" aria-label="Filter by AI model"><option value="">All models</option></select><select id="order" aria-label="Sort launches"><option value="work">Most work</option><option value="recent">Newest</option><option value="volume">24h volume</option><option value="cap" selected>Market cap</option><option value="rate">Hash rate</option></select></div>
+  <div id="list"></div>
+  <p id="boardMarket" hidden>DEX Screener / Most liquid indexed pair, USD. Hash rate and active beetles use the last three minutes of verified shares.</p>
+  <details class="reading"><summary>How to read this market</summary>
+  <dl><dt>Launch records</dt><dd>Only finalized launches in the Kabutoshi registry appear here. Open Tx to check the Solana transaction. Artwork previews and unconfirmed drafts are excluded.</dd>
+  <dt>Price and trading</dt><dd>USD prices, liquidity and volume come from the most liquid indexed pair on DEX Screener. Unlisted means no quote is available. It does not mean the token is worth zero.</dd>
+  <dt>Bitcoin work</dt><dd>Beetles and hash rate reflect verified shares over the past three minutes. Estimated work accumulates across all accepted shares. A share does not guarantee a block reward.</dd></dl>
+  <a href="/docs">Read the protocol</a></details>
+</main>
+<footer class="foot"><a class="brand" href="/"><img src="img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><a href="/#swarms">Swarms</a><a href="/launch">Launch</a><a href="/docs">Protocol</a><a href="/docs#privacy">Privacy</a><a href="/docs#terms">Terms</a><a class="social" role="link" aria-disabled="true" title="X account to be announced" aria-label="X account to be announced"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817-5.967 6.817H1.68l7.73-8.835L1.254 2.25h6.826l4.713 6.231zM17.083 19.77h1.833L7.084 4.126H5.117z"/></svg></a><button class="addr full" type="button" data-contract disabled title="Contract address to be announced"><b>Contract address</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><p>Coins are launched on pump.fun with your own wallet. Kabutoshi holds no keys and no money. The block data comes from public Bitcoin explorers.</p></footer>
+<script type="module" src="js/ca.js"></script>
+<script type="module" src="js/market.js"></script>
+</body>
+</html>

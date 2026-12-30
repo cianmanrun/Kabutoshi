@@ -27,7 +27,7 @@
 </head>
 <body class="home">
 <a class="skip" href="#swarms">Skip to the swarms</a>
-<header class="nav"><a class="brand" href="/" aria-label="Kabutoshi"><img src="img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><button class="addr" type="button" data-contract disabled title="Contract address to be announced"><b>CA</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><nav id="routes"><a class="far" href="#swarms">Swarms</a><a class="far" href="#odds">Odds</a><a href="/docs">Protocol</a></nav><a class="social" role="link" aria-disabled="true" title="X account to be announced" aria-label="X account to be announced"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817-5.967 6.817H1.68l7.73-8.835L1.254 2.25h6.826l4.713 6.231zM17.083 19.77h1.833L7.084 4.126H5.117z"/></svg></a><a class="block small" href="/launch">Launch</a><button class="menukey" type="button" aria-label="Toggle navigation" aria-controls="routes" aria-expanded="false"><svg width="23" height="22" viewBox="0 0 23 22" aria-hidden="true"><path d="M2 5L20 4M3 11H21M2 17L19 18" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg></button></header>
+<header class="nav"><a class="brand" href="/" aria-label="Kabutoshi"><img src="img/kabutoshi.webp" alt="" width="34" height="34">Kabutoshi</a><button class="addr" type="button" data-contract disabled title="Contract address to be announced"><b>CA</b><span class="mono">TBA</span><i aria-live="polite" hidden>Copy</i></button><nav id="routes"><a href="/market">Market</a><a class="far" href="#swarms">Swarms</a><a class="far" href="#odds">Odds</a><a href="/docs">Protocol</a></nav><a class="social" role="link" aria-disabled="true" title="X account to be announced" aria-label="X account to be announced"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817-5.967 6.817H1.68l7.73-8.835L1.254 2.25h6.826l4.713 6.231zM17.083 19.77h1.833L7.084 4.126H5.117z"/></svg></a><a class="block small" href="/launch">Launch</a><button class="menukey" type="button" aria-label="Toggle navigation" aria-controls="routes" aria-expanded="false"><svg width="23" height="22" viewBox="0 0 23 22" aria-hidden="true"><path d="M2 5L20 4M3 11H21M2 17L19 18" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/></svg></button></header>
 <main>
 <div class="stage" id="stage">
   <div class="scene" aria-hidden="true"><canvas id="gl"></canvas><canvas id="ink"></canvas></div>
@@ -45,12 +45,12 @@
     </div></section>
     <section class="step" data-scene="rounds"><div>
       <h2>64 rounds, and then all of them again.</h2>
-      <p>Under the shell sit 64 cells, one for each round of <span class="nb">SHA-256</span>. The header goes through all of them, the result goes through all of them again, and 256 bits come out that nobody can know beforehand.</p>
+      <p>Under the shell sit 64 cells, one for each round of <span class="nb">SHA-256</span>. Each compression takes 64 rounds. Bitcoin hashes the header twice to get a 256-bit result. The lights show one compression at a time.</p>
       <p class="small">In your browser this is a WebGPU shader of 1,698 steps per hash. The page writes it when you press release. Without a graphics card the same steps run as WebAssembly, four numbers at a time.</p>
     </div></section>
     <section class="step" data-scene="field"><div>
       <h2>One header has 4,294,967,296 numbers to try.</h2>
-      <p>That is every number four bytes can be. We lay them out as a field of 256 by 256 blocks with 65,536 numbers in each, and the way a beetle walks on your screen is the order in which your machine tries them. A block turns orange when its best hash starts with 22 zeros or more.</p>
+      <p>That is every number four bytes can be. We lay them out as a field of 256 by 256 blocks with 65,536 numbers in each, and each tile records the best result from one range of nonces. A block turns orange when its best hash starts with 22 zeros or more.</p>
       <p class="small" id="fieldof">This is the field of block 982,071 after all of it was dug. The black tower is the number that won.</p>
       <button class="block white" id="again" type="button">Dig it again on this machine</button><p class="said num" id="said" role="status"></p>
     </div></section>
@@ -72,6 +72,7 @@
   <div id="boardTools" hidden><input id="search" type="search" placeholder="Name, ticker or contract address" aria-label="Search launches"><select id="family" aria-label="Filter by AI model"><option value="">All models</option></select><select id="order" aria-label="Sort launches"><option value="work">Most work</option><option value="recent">Newest</option><option value="cap">Market cap</option><option value="rate">Hash rate</option></select></div>
   <div id="list"></div>
   <p id="boardMarket" hidden>DEX Screener / Most liquid indexed pair, USD. Hash rate and active beetles use the last three minutes of verified shares.</p>
+  <a class="browseMarket" href="/market">View all launches in Market</a>
   <details class="examples"><summary>Archived examples</summary><p>These two records show how to read a swarm page. They predate Kabutoshi and don’t count as launches here.</p><a href="/s/house">House swarm</a> <a href="/s/vs95rdrnpvfa">CATSWARM</a></details>
 </section>
 

@@ -65,8 +65,12 @@ const server=createServer(async(req,res)=>{
    }
    if(p==='/api/tip')return send(await btc.tip());
    if(p==='/api/swarms'){
-    const items=db.all('SELECT c.id FROM coins c LEFT JOIN shares s ON c.id=s.swarm WHERE c.sig IS NOT NULL GROUP BY c.id ORDER BY coalesce(sum(s.work),0) DESC,c.at DESC LIMIT 100');
-    return send({swarms:items.map(r=>db.stats(db.get(r.id),false)),house:db.stats(house,false),count:db.one('SELECT COUNT(*) n FROM coins WHERE sig IS NOT NULL').n});
+    const after=new URL(req.url,origin).searchParams.get('after')||'';
+    check(!after||/^[a-f0-9]{14}$/.test(after),'Invalid cursor');
+    const items=db.all('SELECT id FROM coins WHERE sig IS NOT NULL AND id>? ORDER BY id LIMIT 101',after);
+    return send({swarms:items.slice(0,100).map(r=>db.stats(db.get(r.id),false)),
+      next:items.length>100?items[99].id:null,
+      house:db.stats(house,false),count:db.one('SELECT COUNT(*) n FROM coins WHERE sig IS NOT NULL').n});
    }
    if(/^\/api\/swarm\/(house|[a-f0-9]{14})$/.test(p))return send(db.stats(swarm(p.split('/').pop())));
    if(/^\/api\/proof\/[a-f0-9]{64}$/.test(p)){
@@ -78,7 +82,7 @@ const server=createServer(async(req,res)=>{
     if(p.startsWith('/art/')) return send(r.art,r.mime);
     const c=JSON.parse(r.data);return send({name:c.name,symbol:c.symbol,description:c.descr,image:origin+c.image,twitter:c.x,telegram:c.tg,website:c.web,external_url:origin+'/s/'+c.id,bitcoin:c.btc,scheduler:c.model,showName:true});
    }
-   const file=p==='/'?'index.html':p==='/launch'||p==='/docs'?p.slice(1)+'.html':/^\/s\/[a-f0-9]{14}$/.test(p)?'s/detail.html':p.slice(1).replace(/^s\/(house|vs95rdrnpvfa)$/,'s/$1.html');
+   const file=p==='/'?'index.html':p==='/market'||p==='/launch'||p==='/docs'?p.slice(1)+'.html':/^\/s\/[a-f0-9]{14}$/.test(p)?'s/detail.html':p.slice(1).replace(/^s\/(house|vs95rdrnpvfa)$/,'s/$1.html');
    check(publicFiles.has(file),'Not found',404);
    return send(readFileSync(file),types[extname(file)]|| (file.startsWith('i/')?'image/jpeg':'application/octet-stream'));
   }

@@ -10,7 +10,7 @@ export class Beetle {
   fly(t, to, o = {}) {
     const was = this.plan, h = .004, st = this.state(t), a = st, live = st.air > .02 || !!was && t < was.t1; let jx = 0, jy = 0, jz = 0; if (live && was) { const b = this.state(t - h); jx = (a.ax - b.ax) / h; jy = (a.ay - b.ay) / h; jz = (a.az - b.az) / h; const lim = 400; jx = clamp(jx, -lim, lim); jy = clamp(jy, -lim, lim); jz = clamp(jz, -lim, lim); }
     const dx = to.x - st.x, dy = to.y - st.y, dz = to.z - st.z, d = Math.hypot(dx, dy, dz), T = o.T || clamp(.7 + .16 * Math.sqrt(d) * 1.35, .8, 3.4), lead = o.lead ?? (st.air < .5 ? LEAD : 0), dir = d > .4 ? Math.atan2(-dx, dy) : st.yaw;
-    const w0 = live && was ? (st.yaw - this.state(t - h).yaw) / h : 0, turnTo = st.yaw + wrap(dir - st.yaw), last = to.yaw == null ? turnTo : turnTo + wrap(to.yaw - turnTo), side = (o.side ?? 0) * d, hop = o.hop ?? Math.min(3.2, .5 + d * .1);
+    const w0 = live && was ? (st.yaw - this.state(t - h).yaw) / h : 0, turnTo = st.yaw + wrap(dir - st.yaw), last = to.yaw == null ? turnTo : turnTo + wrap(to.yaw - turnTo), side = (o.side ?? 0) * d, hop = 0;
     this.plan = { t0: t, ts: t + lead, T, t1: t + lead + T, cx: curve(st.x, live ? st.vx : 0, live ? st.ax : 0, jx, to.x, T), cy: curve(st.y, live ? st.vy : 0, live ? st.ay : 0, jy, to.y, T), cz: curve(st.z, live ? st.vz : 0, live ? st.az : 0, jz, to.z, T), bx: d > .4 ? -dy / d * side : 0, by: d > .4 ? dx / d * side : 0, bz: hop, y0: st.yaw, dir: turnTo, last, cw: curve(st.yaw, w0, 0, 0, turnTo, T * .42), far: d > .4,
       open: st.open, wings: st.wings, tuck: st.tuck, pitch: st.pitch, roll: st.roll, ground: !!to.ground, was: st.air, gait: this.gait, stride: st.stride }; this.walkV = 0; return this.plan.t1;
   }
@@ -29,9 +29,27 @@ export class Beetle {
     const fx = -Math.sin(s.yaw), fy = Math.cos(s.yaw), af = s.ax * fx + s.ay * fy, al = s.ax * fy - s.ay * fx, k = ease((t - p.t0) / .5); s.pitch = mix(p.pitch, clamp(.13 - Math.atan(af / 34) * .5 + Math.atan(s.vz * .05) * .3, -.22, .42), k) * mix(1, down, p.ground ? 1 : 0); s.roll = mix(p.roll, clamp(Math.atan(al / 30) * .8, -.46, .46), k) * down; s.stride = p.stride * (1 - ease((t - p.t0) / .2)); s.gait = p.gait; return s;
   }
   /** Writes it for the stage at time t, float number i of the list. */
-  write(a, i, t, { bob = 1, up = 0, spread = 0, fade = null, wingHz = null } = {}) {
-    const s = this.state(t), o = i * BUG, sd = this.seed * 40, b = s.air * bob; a[o] = s.x + b * .1 * Math.sin(t * 1.7 + sd); a[o + 1] = s.y + b * .1 * Math.sin(t * 1.3 + sd * 2.1); a[o + 2] = s.z + b * .16 * Math.sin(t * 2.3 + sd * 1.3) + (this.lift || 0); a[o + 3] = this.scale; turn(s.yaw + b * .03 * Math.sin(t * 1.1 + sd), s.pitch + b * .03 * Math.sin(t * 2.3 + sd * 1.3 + 1), s.roll + b * .05 * Math.sin(t * 1.7 + sd + .8), a, o + 4);
-    a[o + 8] = s.open; const q = t * (wingHz || this.hz) + this.seed * 7; a[o + 9] = q - Math.floor(q); a[o + 10] = s.wings; a[o + 11] = s.gait - Math.floor(s.gait); a[o + 12] = s.stride; a[o + 13] = s.tuck; a[o + 14] = this.shell; a[o + 15] = this.up + up; a[o + 16] = this.spread + spread; a[o + 17] = fade ?? this.fade; a[o + 18] = 0; a[o + 19] = this.seed; return s;
+  write(a, i, t, { up = 0, spread = 0, fade = null } = {}) {
+    const s=this.state(t), o=i*BUG;
+    // Advance the feet with travel, not wall time. Settle to standing when idle.
+    const k=this.walkPose ||= {x:s.x,y:s.y,t,phase:this.seed,face:0,run:0};
+    const dt=Math.min(.1,Math.max(0,t-k.t)), dx=s.x-k.x, dist=Math.hypot(dx,s.y-k.y);
+    if(dt>0){
+      const follow=1-Math.exp(-dt*10);
+      k.run+=(Math.min(1,dist/dt/2.4)-k.run)*follow;
+      k.phase=(k.phase+Math.min(dt*2.25,dist/(this.scale*18)))%1;
+      k.face+=((dist>.0001?dx/dist:0)-k.face)*follow;
+      k.x=s.x; k.y=s.y; k.t=t;
+    }
+    const hero=this.scene==='hero';
+    a[o]=s.x; a[o+1]=s.y; a[o+2]=hero ? .025:s.z; a[o+3]=this.scale;
+    a[o+4]=a[o+5]=a[o+6]=0; a[o+7]=1;
+    a[o+8]=this.inspect?ease(clamp((t-this.inspect)/.72)):this.scene==='portrait'&&!this.plan?s.open:0;
+    a[o+9]=hero?(this.busyDig||0):(this.working||0);
+    a[o+10]=+hero; a[o+11]=k.phase; a[o+12]=k.run; a[o+13]=k.face;
+    a[o+14]=this.shell; a[o+15]=this.up+up; a[o+16]=this.spread+spread;
+    a[o+17]=fade??this.fade; a[o+18]=clamp(((this.waveUntil||0)-t)*3); a[o+19]=this.seed;
+    return s;
   }
   /** The flight is over: it stands where it landed and can walk again. */
   settle(t) { if (!this.plan || !this.plan.ground || t < this.plan.t1 + .5) return !this.plan; const s = this.state(t); Object.assign(this, { x: s.x, y: s.y, z: s.z, yaw: wrap(s.yaw), pitch: 0, roll: 0, open: 0, wings: 0, tuck: 0, air: 0, stride: 0, vx: 0, vy: 0, plan: null }); return true; }
@@ -61,7 +79,7 @@ export function forage(b, g, dt, ask, others, rnd = Math.random) {
   for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const k = g.at(b.x + i, b.y + j); if (k < 0) continue; const st = g.state[k]; if (st >= 2 && st !== 9) continue; const cx = Math.floor(b.x + i - g.x) + .5 + g.x - b.x, cy = Math.floor(b.y + j - g.y) + .5 + g.y - b.y, f = cx * fx + cy * fy, l = Math.abs(cx * fy - cy * fx); if (l > 1.95 || f > 2.75 || f < -2) continue; if (st === 9) { if (f > .9) wall++; continue; } if (f > 1.1 || low) { if (st === 0) { g.state[k] = 1; ask(k); } if (f > 1.1) hard++; } }
   const crowd = others.some((q) => { if (q === b) return false; const ox = q.x - b.x, oy = q.y - b.y; return Math.hypot(ox - fx * 2.6, oy - fy * 2.6) < 2.1; }), want = crowd ? .12 : wall ? .25 : hard ? 1.05 : 2.3 - Math.min(1.2, Math.abs(d)); b.walkV += (want - b.walkV) * (1 - Math.exp(-dt * 4.5)); const s = b.walkV; b.x += fx * s * dt; b.y += fy * s * dt; b.vx = fx * s; b.vy = fy * s;
   // too close to somebody: a step aside
-  for (const q of others) if (q !== b) { const ox = b.x - q.x, oy = b.y - q.y, e = Math.hypot(ox, oy); if (e > 2.9 || e < .01) continue; const k = (2.9 - e) * (1 - Math.exp(-dt * 2.4)) / e, x = b.x + ox * k, y = b.y + oy * k, c = g.at(x, y); if (c >= 0 && g.state[c] !== 9) { b.x = x; b.y = y; } }
+  for (const q of others) if (q !== b) { const ox = b.x - q.x, oy = b.y - q.y, e = Math.hypot(ox, oy); if (e > 4.25 || e < .01) continue; const k = (4.25 - e) * (1 - Math.exp(-dt * 2.4)) / e, x = b.x + ox * k, y = b.y + oy * k, c = g.at(x, y); if (c >= 0 && g.state[c] !== 9) { b.x = x; b.y = y; } }
   b.gait += (s + Math.abs(b.w) * .35) * dt / .62; b.stride += (clamp((s + Math.abs(b.w) * .4) * 3, 0, 4.6) - b.stride) * (1 - Math.exp(-dt * 8)); b.busyDig = (b.busyDig || 0) + ((hard ? 1 : 0) - (b.busyDig || 0)) * (1 - Math.exp(-dt * 7)); b.pick = (b.pick || 0) + dt * 2.6; b.up = b.busyDig * .42 * Math.max(-.35, Math.sin(b.pick * TAU + b.seed * 9)); b.spread = -b.busyDig * .14;
   const c = g.at(b.x + fx * .6, b.y + fy * .6), zt = c >= 0 && (g.state[c] === 0 || g.state[c] === 1 || g.state[c] === 9) ? 0 : g.floor; (b.zs ||= [b.z, 0])[0] = b.z; b.z = spring(b.zs, zt, 10, dt); b.pitch = clamp(b.zs[1] * .12, -.3, .3); b.tired = near.left < 5 ? (b.tired || 0) + dt : Math.max(0, (b.tired || 0) - dt); b.shift = (b.shift || 0) + dt;
 }
