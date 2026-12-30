@@ -15,3 +15,11 @@ Use deploy\start-local.cmd with the runtime folder as its argument. It expects k
     inference\llama-server.exe -m qwen.gguf --host 127.0.0.1 --port 43996 -c 2048 -t 3 -np 1 --alias Qwen2.5-0.5B-Instruct --no-webui
 
 No Bitcoin wallet, seed or signing key is needed by this service.
+
+## Fresh Ubuntu 24.04 x86-64 with a public IP
+
+As an alternative to the domain setup above, review deploy/ubuntu-ip.sh before running it on a new dedicated VPS. The script installs nginx, Node 24, a service restricted to the app data directory, a local CPU inference service and Certbot. It accepts the Let's Encrypt subscriber agreement for an IP certificate, without email registration. Inbound 80 and 443 are required, including for renewal. Do not use this path on a machine hosting other sites. Run as the administrator with the public IPv4 and a full reviewed Git commit ID as arguments.
+
+    bash deploy/ubuntu-ip.sh PUBLIC_IPV4 COMMIT_SHA
+
+Check systemctl status kabutoshi, kabutoshi-renew.timer and kabutoshi-qwen. Inspect the TLS expiry externally. The service is available independently of inference. A failed model download leaves the local predictor in place. Rerun the same script with a new reviewed revision to update. Preserve /opt/kabutoshi/var with all of its SQLite files. Do not move the IP or edit the public origin after issuing tokens unless permanent metadata routes have been preserved. By default creation remains disabled. Set up the final HTTPS domain before enabling paid launches. This installer never changes SSH credentials or signs transactions.
