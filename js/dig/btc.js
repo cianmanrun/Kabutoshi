@@ -49,7 +49,7 @@ export const TAG = '/kabutoshi/', NOBODY = Uint8Array.of(0x6a); // 6a: OP_RETURN
 const num = (n) => { const o = []; let v = n; while (v > 0) { o.push(v & 255); v = Math.floor(v / 256); } if (o[o.length - 1] & 0x80) o.push(0); return Uint8Array.from(o); };
 /** swarm: up to 14 letters. k: how many zeros a share needs, written into the block before anybody looks for them. bug: 8 bytes, whose work it is. roll: 4 bytes, a new number for every field of 2^32. */
 export function coinbaseOf({ height, script, swarm = '', k, bug, roll }) {
-  const h = num(height), tag = new TextEncoder().encode(TAG + swarm + '/' + k + '/'), sig = cat([h.length], h, [tag.length], tag, [12], bug, le(roll, 4)); if (sig.length > 100) throw new Error('the coinbase text is too long');
+  const h = num(height), tag = new TextEncoder().encode(TAG + swarm + '/' + k + '/'), sig = cat(height>=1 && height<=16 ? [0x50 + height] : [h.length,...h], [tag.length], tag, [12], bug, le(roll, 4)); if (sig.length > 100) throw new Error('the coinbase text is too long');
   // the lock time and the sequence follow BIP 54, which old nodes accept as well
   return cat(le(2, 4), [1], new Uint8Array(32), [255, 255, 255, 255], varint(sig.length), sig, [254, 255, 255, 255], [1], le(subsidyOf(height), 8), varint(script.length), script, le(height - 1, 4));
 }

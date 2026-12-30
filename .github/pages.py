@@ -11,12 +11,12 @@ out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=False)
 files = json.loads((base / 'public-files.json').read_bytes())
 policy = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
-          "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com/cianmanrun/Kabutoshi/main/contract.json https://solana.publicnode.com; "
+          "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://raw.githubusercontent.com/cianmanrun/Kabutoshi/main/contract.json https://solana.publicnode.com https://api.dexscreener.com https://mempool.space https://blockstream.info; "
           "form-action 'none'; object-src 'none'; base-uri 'none'")
 # Stamp the full renderer import graph together. An old mesh and a new shader
 # can use different material IDs even if both files load successfully.
 revision = os.environ.get('GITHUB_SHA', 'crayon1')[:12]
-module_path = re.compile(r"""((?:from\s+|src=|href=)["'](?:\.{1,2}/)*(?:(?:kit|js)/)?(?:ca|home|launch|swarm|shell|world|flock|bug|stage|sketch)\.js)(?:\?v=[\w-]+)?(?=["'])""")
+module_path = re.compile(r"""((?:from\s+|src=|href=)["'](?:\.{1,2}/)*(?:(?:kit|js)/)?(?:ca|models|board|scheduler|dig|release|ui|home|launch|swarm|shell|world|flock|bug|stage|sketch)\.js)(?:\?v=[\w-]+)?(?=["'])""")
 
 
 def stamp(text):

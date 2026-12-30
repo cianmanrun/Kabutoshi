@@ -203,3 +203,14 @@ body .block:active:not(:disabled){transform:translateY(3px);box-shadow:1px 1px v
  .hero .block{height:42px;font-size:15px}
  .hero .at{margin-top:2px}
 }
+
+.dig-consent{margin:auto;color:#181710;background:#fffbeb;box-sizing:border-box;width:min(445px,94vw);border:2px solid;border-radius:10px;padding:26px;box-shadow:4px 5px 0 #111;font-size:16px;line-height:1.42}
+.dig-consent::backdrop{background:#211b125e}
+.dig-consent h2{font-size:31px;margin:0 0 14px}
+.dig-consent code{display:block;font-size:14px;overflow-wrap:anywhere;margin:14px 0}
+.dig-consent label{display:block;margin:12px 0}
+.dig-consent select{display:block;width:100%;padding:8px;font:inherit;margin-top:4px}
+.dig-consent>div{display:flex;gap:14px;margin-top:18px;flex-wrap:wrap}
+.dig-consent .provider{font-size:13px}
+.advisor-line{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);z-index:250;max-width:94vw;padding:6px 12px;border-radius:6px;background:#fff8d7;box-shadow:0 0 0 1px #222;font-size:13px;pointer-events:none}
+@media(max-width:760px){.advisor-line{bottom:auto;top:76px;width:max-content}}

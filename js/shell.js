@@ -1,3 +1,4 @@
+import {assets,ready} from './models.js';
 // The shell of a coin's beetle: SHA-256 of its name, read as a pattern. The same name has the same shell everywhere.
 import { sha256, hex } from './dig/btc.js'; import { shellOf, houseShell } from '../kit/bug.js';
 export { houseShell };
@@ -33,7 +34,9 @@ export function flat(canvas, shell = houseShell(), pad = .1) {
   oval(0,-1.8,11.15,5.6,ink);
   oval(0,9,12,11.7,ink);
   oval(0,10,8.62,8.62,paper);
-  if(houseShell().every((v,i)=>shell[i]===v)){
+  if (shell[0]>=20 && shell[0]<25) {
+    const image=assets[shell[0]-20]; if (image) c.drawImage(image,-6.45,3.55,12.9,12.9); else ready.then(()=>flat(canvas,shell,pad));
+  } else if(houseShell().every((v,i)=>shell[i]===v)){
     c.save(); c.translate(0,10); c.rotate(.14);
     pen('M-3 -4H1C5 -4 5 -.7 1 0H-1 M1 0C5 0 5 4 1 4H-3 M-1.8 -4V4',orange,1.8);
     pen('M-1.65 -6V-4 M.55 -6V-4 M-1.65 4V6 M.55 4V6',orange,1.15);

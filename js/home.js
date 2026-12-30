@@ -1,3 +1,6 @@
+import {list} from './board.js';
+import {keys,tagged,families} from './models.js';
+import {houseShell} from './shell.js';
 // The front page. One stage under the first screen and the five steps; where the page is scrolled to decides what the swarm does there.
 import { World } from '../kit/world.js'; import { Draft } from '../kit/draft.js'; import { overHeader, overBeetle, overField, overBits } from '../kit/sketch.js';
 import { readTip, digAgain, NONE } from './dig/dig.js'; import { targetOf, workOf } from './dig/btc.js'; import { releaser, house } from './release.js';
@@ -12,8 +15,22 @@ let world = null, draft = null, tip = null, rec = null, recMap = null, tops = []
 /** The zeros a hash needs at the front to be under the target whatever comes after them. */
 const needOf = (bits) => 256 - targetOf(bits).toString(2).length + 1;
 /** The line stands there from the first moment, so the ground leaves it a place, and it is shown when the chain has answered. */
-function sayFacts() { if (R.live) return; const b = (s) => el('b', {}, s), n = tip?.next, small = innerWidth < 901; facts.classList.toggle('wait', !tip); facts.firstElementChild.replaceChildren('Snapshot · Block ', b(count(n ? n.height : 982077)), innerWidth < 600 ? el('br') : ' · ', b((n ? needOf(n.bits) : 79) + (small ? ' leading zeros' : ' zeros')), small ? '' : ' at the front. Previous block ', ...(small ? [] : [b(tip ? span(1798508214880 / 1000 - tip.time) : '10 minutes'), ' earlier.'])); }
-async function chain() { try { tip = await readTip(); } catch { return; } sayFacts(); $('#need').textContent = `With ${needOf(tip.next.bits)} zeros the same hash is a block.`; const l = tip.blocks[0]; $('#blockof').textContent = `This is the hash of block ${count(l.height)}, found ${span(1798508214880 / 1000 - l.time)} before the snapshot. It took the whole network about ${big(workOf(l.bits))} hashes.`; odds(); }
+function sayFacts(){
+ if(R.live)return;
+ facts.classList.remove('wait');
+ const box=facts.firstElementChild;
+ if(!tip){box.textContent='Bitcoin data unavailable / retrying';return}
+ const link=el('a',{href:'https://mempool.space/block/'+tip.hash,target:'_blank',rel:'noopener'},'Bitcoin / '+count(tip.height));
+ box.replaceChildren(link,' / Next ',el('b',{},count(tip.next.height)),innerWidth<600?el('br'):' / ',span(Math.max(0,Date.now()/1000-tip.time))+' since last block');
+}
+async function chain(){
+ try{tip=await readTip()}catch{tip=null;sayFacts();return}
+ sayFacts();
+ $('#need').textContent='The current target needs about '+needOf(tip.next.bits)+' leading zero bits. The full target decides.';
+ const l=tip.blocks[0];
+ $('#blockof').textContent='Block '+count(l.height)+' was found '+span(Math.max(0,Date.now()/1000-l.time))+' ago. Expected work at this difficulty: '+big(workOf(l.bits))+' hashes.';
+ odds();
+}
 const lastHash = () => tip?.blocks[0]?.hash || rec?.hash;
 
 // ---------- the stage ----------
@@ -56,25 +73,18 @@ dig2.addEventListener('click', async () => {
 });
 
 // ---------- the swarms ----------
-const NUM = (v, t, c = '') => el('div', { class: c }, el('span', { class: 'big' }, v), t ? el('span', { style: 'display:block;font-size:14px;color:var(--mute)' }, t) : null);
-function rows(d) {
-  const l = $('#list'); if (!d.swarms.length) { l.replaceChildren(el('div', { class: 'none' }, el('div', {}, el('h3', {}, 'No swarm has been launched yet.'), el('p', {}, d.house?.work ? `The first one will stand here. Until then the beetles of this page dig alone, with ${workText(d.house.work)} hashes checked so far.` : 'The first one will stand here, with its work, its rate and the number of beetles that dig for it.')), el('a', { class: 'block', href: localBitPath('/launch') }, 'Launch the first swarm'))); return; }
-  l.replaceChildren(el('div', { class: 'row head' }, el('span'), el('span', {}, 'Swarm'), el('span', {}, 'Work'), el('span', { class: 'hide2' }, 'Rate now'), el('span', { class: 'hide' }, 'Beetles now'), el('span', { class: 'hide' }, 'Best hash'), el('span', { class: 'hide' })), ...d.swarms.slice(0, 25).map((s, i) => el('a', { class: 'row', href: localBitPath('/s/' + s.id) }, el('span', { class: 'no num' }, String(i + 1)), el('span', { class: 'who' }, el('img', { src: localBitPath(s.image), alt: '', loading: 'lazy', width: 54, height: 54 }), el('div', {}, el('b', {}, s.name), el('span', {}, '$' + s.symbol))), NUM(s.work ? workText(s.work) : 'None yet', s.work ? 'hashes' : ''), NUM(s.rate ? rateText(s.rate) : 'At rest', '', 'hide2'), NUM(count(s.bugs), '', 'hide'), NUM(s.best ? s.best + ' zeros' : 'None yet', '', 'hide'), el('span', { class: 'go hide' }, 'Open its page'))));
-}
-async function list() { try { rows(await load('/api/swarms')); } catch { if (!$('#list').children.length) $('#list').replaceChildren(el('div', { class: 'none' }, el('p', {}, 'The list cannot be reached right now. It loads again by itself.'))); } }
-
 // ---------- the odds ----------
 let rate = 3e9; const people = $('#people');
 function odds() { if (!tip) return; const n = Math.round(10 ** (people.value / 100)), nn = Number(n.toPrecision(n > 100 ? 2 : 3)), r = nn * rate, w = tip.next.work, sec = w / r, em = (t) => el('em', {}, t), day = 86400 / sec, net = tip.next.difficulty * 4294967296 / 600; $('#peopleN').textContent = count(nn); people.setAttribute('aria-valuetext', count(nn) + ' browsers');
   $('#sayOdds').replaceChildren(em(nn === 1 ? 'One browser' : count(nn) + ' browsers'), nn === 1 ? ' makes ' : ' make ', em(rateText(r)), '. At that pace a block comes once in ', em(span(sec)), ' on average.');
-  $('#after').textContent = `The chance of a block in the next 24 hours is 1 in ${big(Math.max(1, 1 / day))}. Bitcoin as a whole makes ${rateText(net)} right now, and the difficulty is ${big(tip.next.difficulty)}: that is how many whole fields have to be dug for one block. The address of the swarm gets ${tip.next.reward}\u00a0BTC for it.`; }
+  $('#after').textContent = `The chance of a block in the next 24 hours is 1 in ${big(1 / -Math.expm1(-day))}. At a ten-minute block interval, Bitcoin would average ${rateText(net)}, and the difficulty is ${big(tip.next.difficulty)}: that is how many whole fields have to be dug for one block. The address of the swarm gets ${tip.next.reward}\u00a0BTC for it.`; }
 people.addEventListener('input', odds); $$('.kinds button').forEach((b) => b.addEventListener('click', () => { rate = +b.dataset.rate; $$('.kinds button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); odds(); }));
 
 // ---------- start ----------
-chain(); list(); setInterval(() => { if (!document.hidden) chain(); }, 20_000); setInterval(() => { if (!document.hidden) list(); }, 30_000);
+chain(); list(); setInterval(() => { if (!document.hidden) chain(); }, 20_000); setInterval(() => { if (!document.hidden) list(); }, 15_000);
 (async () => {
   const [map, info] = await Promise.all([fetch('data/field.bin').then((r) => r.arrayBuffer()), load('data/field.json'), document.fonts.load('600 40px "Paper Mono"', '0123456789abcdef'), document.fonts.load('400 40px Brush'), document.fonts.load('400 18px "Host Grotesk"')]); recMap = new Uint8Array(map); rec = info;
-  const w = new World(gl, { swarm: 80 }); if (!w.ok) { document.body.classList.add('flat'); return; } await w.init(); world = w; draft = new Draft(ink.getContext('2d'), { u: 1 }); world.map = recMap; R.world = world; world.known = R.known(recMap); world.ask = (i) => R.ask(i, recMap); world.onRenew = R.renewed; measure(); let size = [innerWidth, innerHeight]; new ResizeObserver(() => { if (size[0] === innerWidth && Math.abs(size[1] - innerHeight) < 130 && size[0] < 900) return; size = [innerWidth, innerHeight]; measure(); }).observe(document.documentElement); addEventListener('resize', () => { if (innerWidth >= 900 || size[0] !== innerWidth) { size = [innerWidth, innerHeight]; measure(); } });
+  const w = new World(gl, { swarm: 80 }); if (!w.ok) { document.body.classList.add('flat'); return; } await w.init(); keys.forEach((k,i)=>w.stage.shell(10+i,tagged(houseShell().slice(),k))); w.bugs.forEach((b,i)=>{b.shell=10+i%keys.length;}); world = w; draft = new Draft(ink.getContext('2d'), { u: 1 }); world.map = recMap; R.world = world; world.known = R.known(recMap); world.ask = (i) => R.ask(i, recMap); world.onRenew = R.renewed; measure(); let size = [innerWidth, innerHeight]; new ResizeObserver(() => { if (size[0] === innerWidth && Math.abs(size[1] - innerHeight) < 130 && size[0] < 900) return; size = [innerWidth, innerHeight]; measure(); }).observe(document.documentElement); addEventListener('resize', () => { if (innerWidth >= 900 || size[0] !== innerWidth) { size = [innerWidth, innerHeight]; measure(); } });
   if (scene.clientWidth < 641) { const open = world.open; world.open = (part) => open.call(world, part * .3); world.heroN = 5; } // on a phone there is little land below the letters: fewer beetles, and most of it is whole when the page opens
   const i = where(); world.slide = Math.min(scrollY, vh * 1.4); want = keyOf(i); go(i, true); if (still) { for (let k = 0; k < 360; k++) world.step(1 / 60); world.resting = true; } world.step(1 / 120); world.draw(); gl.classList.add('on'); const c = clock(frame, world.stage); new IntersectionObserver(([e]) => c.run(e.isIntersecting)).observe(stageBox); window.__world = world; document.body.dataset.ready = '1';
 })().catch((e) => { console.error(e); document.body.classList.add('flat'); });

@@ -1,3 +1,4 @@
+import {consent,monitor} from './scheduler.js';
 // The button that lets the beetles out, and everything between the ground on the screen and the real work: which blocks they have reached, what the answers were, and when the land is dug.
 import { createDig } from './dig/dig.js'; import { dock, load, $ } from './ui.js';
 /** button: the one that starts and stops. swarm(): { id, name, btc }. changed(): called when digging begins or ends. */
@@ -13,12 +14,17 @@ export function releaser({ button, swarm, name, words = ['Release the beetles', 
   function state() { if (dig.running) button.textContent = words[2]; else if (!waking) { button.textContent = words[0]; if (R.live) { R.live = false; if (R.world) R.world.resting = true; } } changed(R); }
   async function toggle() {
     if (dig?.running) { dig.stop(); return; } if (waking) return; waking = true; button.disabled = true; button.textContent = words[1];
-    if (!dig) { const s = await swarm().catch(() => null); if (!s) { waking = false; button.disabled = false; button.textContent = words[0]; return; } dig = createDig(s); bar = dock(dig, { name: name || s.name }); dig.on('dug', heard); dig.on('chain', () => { if (R.live && onHero()) { fresh = true; R.world.renew(); } }); dig.on('state', state); dig.on('checked', checked); }
+    const s = await swarm().catch(()=>null);
+    const config = await load('/api/config').catch(()=>({}));
+    const opt=await consent({...s,relay:config.relay,cloud:config.providers?.includes(s?.model)});
+    if(!opt||document.hidden){ waking = false; button.disabled = false; button.textContent = words[0]; return; } if(!dig){ dig = createDig(s); bar = dock(dig, { name: name || s.name }); dig.on('dug', heard); dig.on('chain', () => { if (R.live && onHero()) { fresh = true; R.world.renew(); } }); dig.on('state', state); dig.on('checked', checked); }
     bar.waking(); const w = R.world; if (w) { w.resting = false; if (onHero()) w.renew({ wait: true }); }
-    try { await dig.start(); } catch (e) { waking = false; button.disabled = false; button.textContent = words[0]; R.live = false; bar.failed(/Bitcoin/.test(e.message) ? 'The Bitcoin chain cannot be reached right now. Try again in a moment.' : 'The beetles could not start in this browser.'); R.world?.land(); return; }
+    try { await dig.start("light"); if(document.hidden){dig.stop();waking=false;button.disabled=false;button.textContent=words[0];return;} monitor(dig,opt,bar.box); } catch (e) { waking = false; button.disabled = false; button.textContent = words[0]; R.live = false; bar.failed(/Bitcoin/.test(e.message) ? 'The Bitcoin chain cannot be reached right now. Try again in a moment.' : 'The beetles could not start in this browser.'); R.world?.land(); return; }
     waking = false; button.disabled = false; R.live = true; fresh = true; R.world?.land();
   }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)dig?.stop()});
+  window.addEventListener('pagehide',()=>dig?.stop());
   button.addEventListener('click', toggle); return R;
 }
 /** The address the beetles of the front page dig for. */
-export const house = async () => ({ id: 'house', name: 'Kabutoshi', btc: (await load('/api/config').catch(() => ({}))).house || null });
+export const house = async () => {const cfg=await load('/api/config');return { id:'house',name:'Kabutoshi',btc:cfg.house,model:cfg.model||'claude' }};

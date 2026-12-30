@@ -1,7 +1,9 @@
+import {tagged,families} from './models.js';
 // The page of one swarm: its beetles on the ground, and below them the work, the best hash, the bytes and who digs.
 import { World } from '../kit/world.js'; import { nameShell, houseShell, flat } from './shell.js'; import { shellOf } from '../kit/bug.js'; import { readTip, bugId } from './dig/dig.js'; import { jobOf, scriptOf, targetOf, sha256, hex, unhex, zerosOf, rev, NOBODY } from './dig/btc.js'; import { releaser } from './release.js';
 import { $, $$, el, nav, clock, span, big, count, rateText, workText, beetle, load } from './ui.js';
-nav(); const id = location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/, '') || 'house', still = matchMedia('(prefers-reduced-motion: reduce)').matches, short = (a, n = 8) => (a.length > n * 2 + 2 ? a.slice(0, n) + '…' + a.slice(-n) : a), mine = bugId(), em = (t) => el('em', {}, t);
+nav(); const queryId=new URLSearchParams(location.search).get('id');const id = location.pathname.endsWith('/detail.html') && /^[a-f0-9]{14}$/.test(queryId)?queryId:location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/, '') || 'house', still = matchMedia('(prefers-reduced-motion: reduce)').matches, short = (a, n = 8) => (a.length > n * 2 + 2 ? a.slice(0, n) + '…' + a.slice(-n) : a), mine = bugId(), em = (t) => el('em', {}, t);
+const archive=!!$('#swarm'); const currentTime=()=>archive?1798508214880:Date.now();
 let S = null, tip = null, world = null; const HOUR = 3600e3;
 const needOf = (bits) => 256 - targetOf(bits).toString(2).length + 1, coin = () => !!S.mint, reveal = (e, f) => { const o = new IntersectionObserver(([x]) => { if (x.isIntersecting) { o.disconnect(); f(); } }, { threshold: .35 }); o.observe(e); };
 
@@ -10,6 +12,15 @@ function face() {
   const h = $('#name'); h.textContent = S.name; h.classList.toggle('long', S.name.length > 13); document.title = `${S.name} · Archived example`;
   $('#lead').replaceChildren(...(S.btc ? ['Its beetles mine Bitcoin for ', el('b', { class: 'nb' }, short(S.btc)), '. Yours can help: they hash real block headers on your machine until you press stop.'] : ['The beetles of the front page. They hash real block headers on your machine until you press stop.']));
   if (coin()) { const b = $('#buy'); b.hidden = false; b.href = 'https://solscan.io/token/' + S.mint; b.textContent = 'Inspect archived mint'; } $('#share').href = 'https://x.com/intent/post?text=' + encodeURIComponent('Archived swarm example · ' + S.name + ' ' + location.href);
+  if(!archive){
+    document.title=S.name+' / Kabutoshi';
+    $('.face .chapter').textContent=families[S.model]+' / Swarm '+S.id;
+    $('#buy').href='https://pump.fun/coin/'+S.mint;$('#buy').textContent='Trade on pump.fun';
+    $('#share').href='https://x.com/intent/post?text='+encodeURIComponent(S.name+' / Kabutoshi '+location.href);
+  }else{
+    $('#lead').textContent='Historical data only. This example does not accept work.';
+    $('#release').textContent=$('#release2').textContent='Archive details';
+  }
   // the bar and the footer carry the address of Kabutoshi on every page. On the page of a coin they say whose it is, and the coin has its own next to its name
   if (coin()) { $('.foot .addr b').textContent = 'Contract address of Kabutoshi'; const o = $('#own'), b = $('button', o); b.dataset.ca = b.title = S.mint; $('b', b).textContent = `$${S.symbol} CA`; $('span', b).textContent = `${S.mint.slice(0, 6)}…${S.mint.slice(-8)}`; o.dataset.rock = ''; o.hidden = false; }
   const row = (k, v, copy) => el('div', {}, el('dt', {}, k), el('dd', { class: copy ? 'mono' : '' }, v), copy ? el('button', { type: 'button', on: { click: async (e) => { const b = e.currentTarget; if (await put(copy)) { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1600); } } } }, 'Copy') : null), out = (t, u) => el('a', { class: 'under', href: u, target: '_blank', rel: 'noopener' }, t), site = (u) => u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -28,7 +39,7 @@ const plot = $('.plot'), tip2 = el('div', { class: 'tip' }), NS = 'http://www.w3
 const stepOf = (m) => { const p = 10 ** Math.floor(Math.log10(m)); for (const s of [.2, .25, .5, 1, 2, 2.5, 5]) if (m / (s * p) <= 4) return s * p; return 5 * p; }, hourText = (t) => { const d = new Date(t), h = (x) => x.toLocaleTimeString('en-US', { hour: 'numeric' }); return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${h(d)} to ${h(new Date(t + HOUR))}`; };
 let bars = [], at = -1, gut = 0; const tick = (v) => workText(v).replace(/(\.\d*?)0+(?=\D|$)/, '$1').replace(/\.(?=\D|$)/, '');
 function chart() {
-  const end = Math.floor(1798508214880 / HOUR) * HOUR, m = new Map(S.hours.map(([t, w]) => [t, w])), l = Array.from({ length: 48 }, (_, i) => { const t = end - (47 - i) * HOUR; return [t, m.get(t) || 0]; }), max = Math.max(...l.map((x) => x[1])), W = plot.clientWidth, H = plot.clientHeight, small = W < 700, foot = 34, h = H - foot, svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+  const end = Math.floor(currentTime() / HOUR) * HOUR, m = new Map(S.hours.map(([t, w]) => [t, w])), l = Array.from({ length: 48 }, (_, i) => { const t = end - (47 - i) * HOUR; return [t, m.get(t) || 0]; }), max = Math.max(...l.map((x) => x[1])), W = plot.clientWidth, H = plot.clientHeight, small = W < 700, foot = 34, h = H - foot, svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
   plot.setAttribute('aria-label', max ? `${l.filter((x) => x[1]).length} of the last 48 hours have work in them, the best one ${workText(max)} hashes.` : 'No work in the last 48 hours.');
   const top = max ? max * 1.14 : 1, y = (v) => h - (v / top) * (h - 6), lines = []; if (max) { const s = stepOf(max); for (let v = s; v <= top; v += s) lines.push(v); }
   // the names of the lines have a column of their own, so no hour stands in front of them
@@ -64,12 +75,12 @@ $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => { const
 
 // ---------- who digs ----------
 const N = (v, t, c = '') => el('div', { class: c }, el('span', { class: 'big' }, v), t ? el('span', { style: 'display:block;font-size:14px;color:var(--mute)' }, t) : null), faces = new Map();
-const bugFace = (b) => { if (!faces.has(b)) { const c = el('canvas', { width: 108, height: 108, 'aria-hidden': 'true' }); flat(c, shellOf(sha256(unhex(b))), .04); faces.set(b, c); } return faces.get(b); };
+const bugFace = (b) => { if (!faces.has(b)) { const c = el('canvas', { width: 108, height: 108, 'aria-hidden': 'true' }); flat(c, tagged(shellOf(sha256(unhex(b))),S.model), .04); faces.set(b, c); } return faces.get(b); };
 function top() { const l = $('#top'); if (!S.top.length) { l.replaceChildren(el('div', { class: 'none' }, el('div', {}, el('h3', {}, 'Nobody has dug here yet.'), el('p', {}, 'The first beetle with a checked share stands at the top of this list.')))); return; }
-  l.replaceChildren(el('div', { class: 'row head' }, el('span'), el('span', {}, 'Beetle'), el('span', {}, 'Work'), el('span', { class: 'hide2' }, 'Shares'), el('span', { class: 'hide' }, 'Best hash'), el('span', { class: 'hide' }, 'Last share')), ...S.top.map((t) => el('div', { class: 'row' }, bugFace(t.bug), el('span', { class: 'who' }, el('div', {}, el('b', {}, beetle(t.bug)), t.bug === mine ? el('span', { class: 'you' }, 'This browser') : null)), N(workText(t.work), 'hashes'), N(count(t.shares), '', 'hide2'), N(t.best + ' zeros', '', 'hide'), N(span((1798508214880 - t.seen) / 1000) + ' ago', '', 'hide')))); }
+  l.replaceChildren(el('div', { class: 'row head' }, el('span'), el('span', {}, 'Beetle'), el('span', {}, 'Work'), el('span', { class: 'hide2' }, 'Shares'), el('span', { class: 'hide' }, 'Best hash'), el('span', { class: 'hide' }, 'Last share')), ...S.top.map((t) => el('div', { class: 'row' }, bugFace(t.bug), el('span', { class: 'who' }, el('div', {}, el('b', {}, beetle(t.bug)), t.bug === mine ? el('span', { class: 'you' }, 'This browser') : null)), N(workText(t.work), 'hashes'), N(count(t.shares), '', 'hide2'), N(t.best + ' zeros', '', 'hide'), N(span((currentTime() - t.seen) / 1000) + ' ago', '', 'hide')))); }
 
 // ---------- the ground and the digging ----------
-const R = releaser({ button: $('#release'), swarm: async () => ({ id, name: S.name, btc: S.btc }), name: S?.name, changed: () => { $('#release2').textContent = $('#release').textContent; }, checked: () => { clearTimeout(soon); soon = setTimeout(fresh, 900); } }); let soon = 0;
+const R = releaser({ button: $('#release'), swarm: async () => ({ id, name: S.name, btc: S.btc, model:S.model, archive }), name: S?.name, changed: () => { $('#release2').textContent = $('#release').textContent; }, checked: () => { clearTimeout(soon); soon = setTimeout(fresh, 900); } }); let soon = 0;
 $('#release2').addEventListener('click', () => { const on = R.dig?.running; $('#release').click(); if (!on) scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); });
 const face0 = $('#face'), box = (e) => { const r = e.getBoundingClientRect(), y = scrollY; return [r.left, r.top + y, r.right, r.bottom + y]; };
 function measure() { if (!world) return; const w = face0.clientWidth, h = face0.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(4.4e6 / (w * h)))); world.size(w, h, dpr, {}); world.bedrock([...$$('[data-rock]').map(box).map(([a, b, c, d]) => [a - 18, b - 14, c + 18, d + 14]), ...$$('.nav > *').map(box).filter((b) => b[2] > b[0]).map(([a, b, c, d]) => [a - 6, -30, c + 6, d - scrollY + 4])]); }
@@ -77,12 +88,12 @@ async function ground() {
   const [map] = await Promise.all([fetch(new URL('../data/field.bin',import.meta.url)).then((r) => r.arrayBuffer()), document.fonts.ready, document.fonts.load('600 80px "Mozilla Headline"', S.name)]), rec = new Uint8Array(map), w = new World($('#gl'), { swarm: 28 }); if (!w.ok) return; await w.init(); world = w;
   // the picture ends with this part of the page: at its lower edge the ground fades to white, and no beetle walks over it
   const { pen, pose } = w; w.pen = () => { pen.call(w); w.seen[1] += 5.4; }; w.pose = (t) => { pose.call(w, t); const f = w.ground.f.fade, r = f.ry; f.ry = r * .862; f.y += r * .138; };
-  R.world = w; w.stage.shell(1, coin() ? nameShell(S.name) : houseShell()); w.bugs.forEach((b) => { b.shell = 1; }); w.known = R.known(rec); w.ask = (i) => R.ask(i, rec); w.onRenew = R.renewed; measure(); let size = [innerWidth, innerHeight];
+  R.world = w; w.stage.shell(1, tagged(coin() ? nameShell(S.name) : houseShell(),S.model)); w.bugs.forEach((b) => { b.shell = 1; }); w.known = R.known(rec); w.ask = (i) => R.ask(i, rec); w.onRenew = R.renewed; measure(); let size = [innerWidth, innerHeight];
   addEventListener('resize', () => { if (innerWidth < 900 && size[0] === innerWidth) return; size = [innerWidth, innerHeight]; measure(); }); w.to('hero', { first: true }); if (still) { for (let k = 0; k < 360; k++) w.step(1 / 60); w.resting = true; } w.step(1 / 120); w.draw(); $('#gl').classList.add('on'); const c = clock((dt) => { for (let l = dt; l > 1e-5; l -= 1 / 60) w.step(Math.min(l, 1 / 60)); R.flush(); w.draw(); }, w.stage); new IntersectionObserver(([e]) => c.run(e.isIntersecting)).observe(face0); window.__world = w;
 }
 const paint = () => { work(); best(); top(); }; async function fresh() { try { const s = await load('/api/swarm/' + id); if (s?.name) { S = s; paint(); } } catch { /* the numbers on the page stay */ } }
 async function chain() { try { tip = await readTip(); } catch { return; } bytes(); best(); }
 (async () => {
-  try { S = JSON.parse($('#swarm').textContent); } catch { S = await load('/api/swarm/' + id).catch(() => null); } if (!S) { $('#name').textContent = 'This swarm cannot be reached.'; $('#lead').textContent = 'Try again in a moment.'; $('#release').disabled = true; document.body.dataset.ready = '1'; return; }
-  R.name = S.name; face(); paint(); chain(); await ground().catch((e) => console.error(e)); document.body.dataset.ready = '1'; setInterval(() => { if (!document.hidden) fresh(); }, 20_000); setInterval(() => { if (!document.hidden) chain(); }, 20_000);
+  try { S = JSON.parse($('#swarm').textContent); } catch { S = await load('/api/swarm/' + id).catch(() => null); } if (!S) { if(!archive && location.pathname.split('/').pop()===id) setTimeout(()=>location.reload(),15000); $('#name').textContent = 'This swarm cannot be reached.'; $('#lead').textContent = 'Try again in a moment.'; $('#release').disabled = true; document.body.dataset.ready = '1'; return; }
+  R.name = S.name; face(); paint(); chain(); await ground().catch((e) => console.error(e)); document.body.dataset.ready = '1'; if(!archive)setInterval(() => { if (!document.hidden) fresh(); }, 12_000); setInterval(() => { if (!document.hidden) chain(); }, 20_000);
 })();

@@ -1,23 +1,33 @@
 # Kabutoshi
 
-[Open the Kabutoshi preview](https://cianmanrun.github.io/Kabutoshi/)
+[Open the public field guide](https://cianmanrun.github.io/Kabutoshi/) ? [X](https://x.com/kabutoshisat)
 
-![Kabutoshi homepage](preview.png)
+![Hand-drawn swarm](preview.png)
 
-This edition includes the five illustrated field notes, swarm directory, odds calculator, FAQ, interactive coin artwork form, protocol notebook, and two separately labelled archive examples. The main directory starts empty.
+## What runs where
 
-## Preview scope
+GitHub Pages is an interactive preview. It reads Bitcoin headers from public explorers and renders historical examples separately. Visitors can inspect the protocol, calculate odds, connect or disconnect a Solana wallet, select a model and preview its shell. Pages cannot persist launches, accept mining work or issue coins. Keep it separate from the transaction service.
 
-Pages serves recorded Bitcoin data from 29 December 2026. The example work and token records predate Kabutoshi. Launch submission and live share submission are disabled. The launch page supports connecting and disconnecting a Solana wallet. The launch form previews its artwork locally. The example transaction shown in the notebook uses the Kabutoshi label.
+The Node service serves the same frontend with same-origin APIs. SQLite stores launch metadata, artwork, final receipts, share proofs and candidate blocks. Only confirmed entries in the verified directory generate public cards. No test fixtures or archives populate that directory. DEX Screener statistics use the most liquid indexed Solana pair per mint. Missing data stays unavailable. The directory ranks up to 100 swarms by work and paginates 12 per page.
 
-The official X account is [@kabutoshisat](https://x.com/kabutoshisat). Only repository writers can publish the official mint. Update contract.json with a base58 Solana mint (empty to clear) and increment revision. Commit only this file to main to skip Pages rebuilding. Visible tabs check for a new version every 1.8 seconds while unset and 12 seconds when set, subject to network and caching. The preview never copies a placeholder address.
+Each creator selects Claude, GPT, Gemini, Qwen or Llama. Marks identify the chosen family. They do not assert that a cloud provider has been enabled. Illustrations use Claude, OpenAI, Gemini, Qwen and Meta marks from [Lobe Icons](https://github.com/lobehub/lobe-icons) 1.107.0, [MIT license](img/models/LICENSE.txt). Trademarks belong to their owners. No endorsement is implied.
 
-## Development
+## Run and test
 
-Run `python server.py --open` with Python 3.10 or later, or use `Start-Kabutoshi.cmd` on Windows. Open http://127.0.0.1:43871/ in a browser with WebGL 2. Pass an alternate port with `python server.py 43873 --open`.
+Use Node 24 with built-in SQLite. No npm dependencies are needed for the service. The browser launch client is vendored in live/launch.js. Run npm start from the repository root and visit http://127.0.0.1:43991. The default configuration is closed to launch and mining. Copy .env.example to .env for local configuration. Do not commit credentials, RPC cookies or databases.
 
-The shared design is in `css/notebook.css`. The full-resolution logo and illustrations live in `img/` alongside compressed WebP versions. The added Caveat Brush and Kalam fonts are served locally with their OFL licenses in `fonts/`.
+Run npm test. Optional REGTEST_DIR and BTC_CLI select an existing isolated, wallet-free Bitcoin Core regtest on port 29481. The test requires a fresh chain below height 149 and a current tip. It submits one regtest candidate and checks duplicate rejection. Never point this test at a production data directory. Tests of Solana receipts use synthetic transaction fixtures. There is no claim of a successful paid launch.
 
-## Deployment
+The static preview build is python .github/pages.py _site in a fresh output directory. Keep the original archived trees out of production. Code changes on main publish Pages. To update the CA, repository writers increment revision in contract.json and set mint to an independently verified Solana mint or an empty string. Commit only that file. The workflow skips the page build. Foreground tabs check every 1.8 seconds while unset and 12 seconds while set. Propagation depends on network and caches.
 
-Push to main to run the Pages workflow. The staging script `.github/pages.py` packages `public-files.json` and the preview guard `local.js`. Build into a fresh directory with `python .github/pages.py _site`. Original archive files in `site/`, the source checksums, and the original browser report are retained separately and excluded from the Pages artifact.
+## Self-hosting checklist
+
+1. Use a dedicated HTTPS origin with a single Node instance behind a reverse proxy. Set PUBLIC_ORIGIN to the exact canonical origin with no trailing slash. Set TRUST_PROXY only if the proxy overwrites X-Real-IP and Node cannot be reached directly. Keep var/ on durable local storage. Back up all launch metadata and artwork with SQLite online backup. A hostname change can invalidate old metadata links.
+2. Configure a synchronized Bitcoin Core mainnet node with networking enabled, BITCOIN_RPC and a private BITCOIN_COOKIE file readable only by the service account. Restrict RPC to localhost or a trusted private TLS bridge. A mining session needs a valid payout script and a usable block template. Set HOUSE_BTC to your Bitcoin mainnet public address to receive front-page rewards. Individual launches bind their own address. The service does not sign Bitcoin transactions or need a wallet. Coinbase-only blocks forgo transaction fees. Do not promise any returns.
+3. Use a reliable mainnet Solana RPC for finalized receipt lookups. The browser uses the public Solana RPC endpoint in the launch client. Configure an appropriate endpoint before high-volume use. The issuer signs in their own wallet. The server never stores issuer keys. Verify the current Pump create_v2 layout, fees, simulate path and wallet compatibility against a funded account before turning LAUNCH_ENABLED on. For finalization, the server checks the Pump program, mint, owner, signatures, name, symbol, creator and exact metadata URI. Failed launches must never appear as confirmed. POST /api/coins/{id} with the signature as sig to recheck a pending receipt from the same origin.
+4. Each optional provider needs its own exact model ID, endpoint URL and server-only key. Use an Anthropic Messages endpoint for Claude. Use compatible chat completion endpoints for the other families. Keep inference budgets at the provider. Requests are opt-in, limited to coarse load, current pace and CPU/GPU class and cached per profile for five minutes. No free-form visitor prompt reaches a provider. The manual ceiling and local predictors take priority.
+5. Protect uploads and external services with request limits, capacity alerts, abuse monitoring and backups. Inspect /api/config and /api/tip before opening. Test denied wallet requests and a controlled launch before promotion. Never expose RPC credentials to the browser. Keep LAUNCH_ENABLED=false until reviewed. Stopping issuance does not disable verification of outstanding receipts.
+
+## Availability
+
+Node outages stop mining. Pending Bitcoin block submissions retry on the service. Acceptance means the node saw an active chain block at submission time, not irreversible settlement. Check the active chain again before reporting a reward. The share ledger estimates work, not exact hash counts or participant identities. Monitor storage and provider quotas. Historical examples do not carry new rewards.

@@ -51,5 +51,16 @@
   "live/launch.js",
   "robots.txt",
   "s/house.html",
-  "s/vs95rdrnpvfa.html"
+  "s/vs95rdrnpvfa.html",
+  "img/models/claude.svg",
+  "img/models/gpt.svg",
+  "img/models/gemini.svg",
+  "img/models/qwen.svg",
+  "img/models/llama.svg",
+  "js/models.js",
+  "js/scheduler.js",
+  "s/detail.html",
+  "js/board.js",
+  "css/board.css",
+  "img/models/LICENSE.txt"
 ]
